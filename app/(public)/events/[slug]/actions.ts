@@ -15,7 +15,14 @@ type RegisterResult =
         walletPath: string;
       };
     }
-  | { ok: false; error: "NOT_AUTHENTICATED" | "EVENT_NOT_AVAILABLE" | "EVENT_FULL" | "ALREADY_REGISTERED" | "UNKNOWN_ERROR" };
+  | { ok: false; error: "NOT_AUTHENTICATED" | "EVENT_NOT_AVAILABLE" | "EVENT_FULL" | "ALREADY_REGISTERED" | "PREVIOUSLY_CANCELLED" | "UNKNOWN_ERROR" };
+
+type CancelRegistrationResult =
+  | { ok: true }
+  | {
+      ok: false;
+      error: "NOT_AUTHENTICATED" | "NOT_CANCELLABLE" | "UNKNOWN_ERROR";
+    };
 
 const securityDataSchema = z.object({
   // Old format 991234567V or new 12-digit format.
@@ -92,25 +99,13 @@ export async function registerForEvent(slug: string): Promise<RegisterResult> {
   const { data: event, error: eventError } = await supabase
     .from("events")
     .select(
-      "id, slug, title, start_at, end_at, location, meeting_url, status, capacity",
+      "id, slug, title, start_at, end_at, location, meeting_url, status",
     )
     .eq("slug", slug)
     .single();
 
   if (eventError || !event || event.status !== "published") {
     return { ok: false, error: "EVENT_NOT_AVAILABLE" };
-  }
-
-  if (event.capacity != null) {
-    const { count, error: countError } = await supabase
-      .from("event_registrations")
-      .select("id", { head: true, count: "exact" })
-      .eq("event_id", event.id)
-      .eq("status", "registered");
-
-    if (!countError && typeof count === "number" && count >= event.capacity) {
-      return { ok: false, error: "EVENT_FULL" };
-    }
   }
 
   const { data: insertedRegistration, error: insertError } = await supabase
@@ -124,16 +119,19 @@ export async function registerForEvent(slug: string): Promise<RegisterResult> {
     .single();
 
   if (insertError) {
+    if (insertError.code === "P0001" && insertError.message === "EVENT_FULL") {
+      return { ok: false, error: "EVENT_FULL" };
+    }
+
     if (insertError.code === "23505") {
       const { data: existingRegistration } = await supabase
         .from("event_registrations")
-        .select("id")
+        .select("id, status")
         .eq("event_id", event.id)
         .eq("user_id", user.id)
-        .eq("status", "registered")
         .maybeSingle();
 
-      if (existingRegistration?.id) {
+      if (existingRegistration?.id && existingRegistration.status === "registered") {
         return {
           ok: true,
           ticket: {
@@ -142,6 +140,10 @@ export async function registerForEvent(slug: string): Promise<RegisterResult> {
             walletPath: "/my-events",
           },
         };
+      }
+
+      if (existingRegistration?.status === "cancelled") {
+        return { ok: false, error: "PREVIOUSLY_CANCELLED" };
       }
 
       return { ok: false, error: "ALREADY_REGISTERED" };
@@ -190,5 +192,40 @@ export async function registerForEvent(slug: string): Promise<RegisterResult> {
       walletPath: "/my-events",
     },
   };
+}
+
+export async function cancelRegistration(
+  registrationId: string,
+): Promise<CancelRegistrationResult> {
+  const parsedId = z.string().uuid().safeParse(registrationId);
+  if (!parsedId.success) {
+    return { ok: false, error: "NOT_CANCELLABLE" };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return { ok: false, error: "NOT_AUTHENTICATED" };
+  }
+
+  const { data: cancelled, error } = await supabase.rpc(
+    "cancel_event_registration",
+    { p_registration_id: parsedId.data },
+  );
+
+  if (error) {
+    console.error("Error cancelling registration", error);
+    return { ok: false, error: "UNKNOWN_ERROR" };
+  }
+
+  if (!cancelled) {
+    return { ok: false, error: "NOT_CANCELLABLE" };
+  }
+
+  return { ok: true };
 }
 

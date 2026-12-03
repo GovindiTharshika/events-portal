@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DeleteEventButton } from "./shared/DeleteEventButton";
 
 type EventQueryRow = Omit<EventRow, "registrations_count"> & {
-  event_registrations: { id: string }[] | null;
+  event_registrations: { id: string; status: string }[] | null;
 };
 
 type EventRow = {
@@ -35,7 +35,7 @@ export default async function AdminEventsPage() {
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id, slug, title, type, start_at, status, capacity, event_registrations ( id )",
+      "id, slug, title, type, start_at, status, capacity, event_registrations ( id, status )",
     );
 
   if (error) {
@@ -51,9 +51,10 @@ export default async function AdminEventsPage() {
       start_at: event.start_at,
       status: event.status,
       capacity: event.capacity,
-      registrations_count: Array.isArray(event.event_registrations)
-        ? event.event_registrations.length
-        : 0,
+      registrations_count:
+        event.event_registrations?.filter(
+          (registration) => registration.status === "registered",
+        ).length ?? 0,
     })) ?? [];
 
   return (

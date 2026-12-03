@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { buildTicketQrDataUrl, getTicketCode } from "@/lib/tickets";
 import { cn } from "@/lib/utils";
 import { QrTicketPreview } from "./QrTicketPreview";
+import { CancelRegistrationButton } from "./CancelRegistrationButton";
 
 type Row = {
   id: string;
@@ -141,15 +142,15 @@ export default async function MyEventsPage() {
 
               return (
                 <li key={row.id}>
-                  <Link
-                    href={`/events/${event.slug}`}
-                    className="block rounded-lg border bg-card hover:shadow-md transition-shadow overflow-hidden"
-                  >
+                  <div className="rounded-lg border bg-card hover:shadow-md transition-shadow overflow-hidden">
                     <div
                       className="h-1 w-full"
                       style={{ backgroundColor: accentColor }}
                     />
-                    <div className="p-4 flex flex-col gap-4">
+                    <Link
+                      href={`/events/${event.slug}`}
+                      className="block p-4 flex flex-col gap-4"
+                    >
                       <div className="flex items-start justify-between gap-2">
                         <h2 className="text-base font-semibold line-clamp-2">
                           {event.title}
@@ -211,8 +212,12 @@ export default async function MyEventsPage() {
                           Show this QR code at check-in.
                         </p>
                       )}
-                    </div>
-                  </Link>
+                    </Link>
+                    <CancelRegistrationButton
+                      registrationId={row.id}
+                      eventTitle={event.title}
+                    />
+                  </div>
                 </li>
               );
             })}

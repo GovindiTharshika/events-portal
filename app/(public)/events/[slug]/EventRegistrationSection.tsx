@@ -153,6 +153,11 @@ export function EventRegistrationSection({
         case "ALREADY_REGISTERED":
           setRegistered(true);
           break;
+        case "PREVIOUSLY_CANCELLED":
+          setError(
+            "This registration was cancelled. Please contact the event organizers if you need to register again.",
+          );
+          break;
         case "NOT_AUTHENTICATED":
           setError("Please log in to register.");
           break;
