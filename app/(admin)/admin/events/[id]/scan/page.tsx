@@ -25,36 +25,30 @@ export default async function EventScanPage(props: PageProps) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">
-          QR Check-in · {event.title}
-        </h2>
-        <p className="text-sm text-muted-foreground">
+    <>
+      <div className="enter flex flex-col gap-1.5">
+        <Link href={`/admin/events/${event.id}/registrants`} className="text-sm font-semibold text-muted-foreground hover:text-brand-ink">
+          ← Registrants
+        </Link>
+        <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.04em] text-brand-ink md:text-[34px]">
+          Door scanner · {event.title}
+        </h1>
+        <p className="text-[15px] text-muted-foreground">
           {event.type === "onsite"
-            ? "Use this page to check in attendees for on-site events."
-            : "This is a virtual event. QR check-in is not required."}
+            ? "Point the camera at a student's QR ticket. Each ticket checks in once."
+            : "QR check-in is only used for onsite events."}
         </p>
       </div>
 
       {event.type === "onsite" ? (
-        <div className="rounded-lg border bg-card p-4">
+        <div className="rounded-[24px] bg-white p-4 md:p-6">
           <QRScanner eventId={event.id} />
         </div>
       ) : (
-        <div className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
-          QR scanner is only available for onsite events.
+        <div className="rounded-[20px] bg-white px-6 py-12 text-center text-[15px] text-muted-foreground">
+          This event doesn&apos;t use the QR scanner.
         </div>
       )}
-
-      <div>
-        <Link
-          href={`/admin/events/${event.id}/registrants`}
-          className="text-sm text-foreground underline-offset-4 hover:underline"
-        >
-          Go to registrants
-        </Link>
-      </div>
-    </div>
+    </>
   );
 }

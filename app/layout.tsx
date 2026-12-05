@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 
-import { Geist } from "next/font/google";
-import { ThemeProvider } from "next-themes";
+import { Suspense } from "react";
+import { Inter } from "next/font/google";
 
 import { Navbar } from "@/components/navbar";
+import { MobileTabBar } from "@/components/mobile-tab-bar";
 
 import "./globals.css";
 
@@ -13,12 +14,17 @@ const defaultUrl = process.env.VERCEL_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: "SESC Events Portal",
-  description: "SESC Events Portal",
+  title: "SESC Events",
+  description:
+    "Workshops, hackathons, tech talks and industry visits from the Software Engineering Students' Community, SLIIT.",
 };
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
+};
+
+const inter = Inter({
+  variable: "--font-inter",
   display: "swap",
   subsets: ["latin"],
 });
@@ -29,19 +35,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.className} antialiased`}>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <div className="min-h-screen flex flex-col">
+    <html lang="en" className={inter.variable}>
+      <body className="font-sans antialiased">
+        <div className="flex min-h-screen flex-col">
+          <Suspense fallback={<div className="h-16 border-b border-line md:h-[68px]" />}>
             <Navbar />
-            <div className="flex-1 flex flex-col">{children}</div>
-          </div>
-        </ThemeProvider>
+          </Suspense>
+          <div className="flex flex-1 flex-col">{children}</div>
+          <Suspense fallback={null}>
+            <MobileTabBar />
+          </Suspense>
+        </div>
       </body>
     </html>
   );

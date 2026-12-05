@@ -1,270 +1,255 @@
 import Link from "next/link";
-import Image from "next/image";
-import { ArrowRight, CalendarDays, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 
+import {
+  DateBadge,
+  EventCard,
+  EventCover,
+  SectionHeading,
+} from "@/components/event-card";
 import { SiteFooter } from "@/components/site-footer";
 import { createClient } from "@/lib/supabase/server";
+import {
+  type EventSummary,
+  longDate,
+  placeOf,
+  timeOf,
+  timeRange,
+  typeLabel,
+  weekdayOf,
+} from "@/lib/event-display";
 
-type WeekEvent = {
+type HomeEvent = EventSummary & { description: string | null };
+
+type TicketRow = {
   id: string;
-  slug: string;
-  title: string;
-  start_at: string;
-  type: "onsite" | "virtual" | "industry_visit";
-  location: string | null;
-  flyer_image_url: string | null;
+  events: Pick<EventSummary, "slug" | "title" | "start_at" | "type"> | null;
 };
 
-function formatWeekEventDate(startIso: string) {
-  const date = new Date(startIso);
-
-  return new Intl.DateTimeFormat("en", {
-    weekday: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
-}
+const categories = [
+  { href: "/events", label: "All" },
+  { href: "/events?category=campus", label: "Campus events" },
+  { href: "/events?category=online", label: "Online" },
+  { href: "/events?category=industry", label: "Industry visits" },
+];
 
 export default async function Home() {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const nowIso = new Date().toISOString();
 
   const { data } = await supabase
     .from("events")
-    .select("id, slug, title, start_at, type, location, flyer_image_url")
+    .select(
+      "id, slug, title, description, type, start_at, end_at, location, color_code, flyer_image_url",
+    )
     .eq("status", "published")
-    .gte("start_at", new Date().toISOString())
+    .gte("start_at", nowIso)
     .order("start_at", { ascending: true })
-    .limit(3);
+    .limit(9);
 
-  const weekEvents = (data ?? []) as WeekEvent[];
+  const events = (data ?? []) as HomeEvent[];
 
-  const valuePoints = [
-    "Join coding workshops, hackathons, and tech talks",
-    "Get instant registration and ticket confirmation",
-    "Keep your QR ticket ready for smooth check-in",
-  ];
+  let registeredIds = new Set<string>();
+  let nextTicket: TicketRow["events"] = null;
+
+  if (user) {
+    const { data: tickets } = (await supabase
+      .from("event_registrations")
+      .select("id, event_id, events ( slug, title, start_at, type )")
+      .eq("user_id", user.id)
+      .eq("status", "registered")) as {
+      data: (TicketRow & { event_id: string })[] | null;
+    };
+
+    registeredIds = new Set((tickets ?? []).map((t) => t.event_id));
+    nextTicket =
+      (tickets ?? [])
+        .map((t) => t.events)
+        .filter(
+          (e): e is NonNullable<TicketRow["events"]> =>
+            Boolean(e) && e!.start_at >= nowIso,
+        )
+        .sort((a, b) => a.start_at.localeCompare(b.start_at))[0] ?? null;
+  }
+
+  const [featured, ...rest] = events;
 
   return (
-    <main className="min-h-screen w-full bg-[radial-gradient(80%_50%_at_10%_0%,#fef3c7,transparent),radial-gradient(70%_45%_at_90%_20%,#dbeafe,transparent)]">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 py-10 md:gap-14 md:py-14">
-        <section className="relative overflow-hidden rounded-3xl border bg-card/95 p-6 shadow-sm md:p-10">
-          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-amber-300/30 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-8 left-8 h-32 w-32 rounded-full bg-blue-300/30 blur-3xl" />
-
-          <div className="relative grid items-center gap-8 md:grid-cols-[1.1fr_0.9fr]">
-            <div className="flex flex-col gap-5">
-              <p className="inline-flex w-fit rounded-full border bg-background/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                SESC Software Engineering Community
-              </p>
-
-              <h1 className="max-w-2xl text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl md:text-6xl">
-                Software Engineering Events,
-                <br />
-                One Student Hub.
-              </h1>
-
-              <p className="max-w-xl text-base text-muted-foreground md:text-lg">
-                Discover SESC workshops, coding sessions, career talks, and
-                community meetups. Register fast and keep your ticket ready.
-              </p>
-
-              <div className="flex flex-wrap gap-3">
-                <Link
-                  href="/events"
-                  className="inline-flex items-center gap-2 rounded-md border bg-foreground px-4 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-90"
-                >
-                  Find Events
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/auth/sign-up"
-                  className="inline-flex items-center rounded-md border bg-background px-4 py-2 text-sm font-semibold transition-colors hover:bg-accent"
-                >
-                  Create Account
-                </Link>
-              </div>
-
-              <ul className="grid gap-2 pt-1 text-sm text-muted-foreground sm:grid-cols-2">
-                {valuePoints.map((point) => (
-                  <li key={point} className="inline-flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                    {point}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="rounded-2xl border bg-background/85 p-4 md:p-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                This Week In SESC
-              </p>
-              {weekEvents.length === 0 ? (
-                <p className="mt-3 text-sm text-muted-foreground">
-                  No upcoming events this week yet.
-                </p>
-              ) : (
-                <div className="mt-3 space-y-3">
-                  {weekEvents.map((event) => (
-                    <Link
-                      key={event.id}
-                      href={`/events/${event.slug}`}
-                      className="block overflow-hidden rounded-xl border bg-card transition-colors hover:bg-accent/30"
-                    >
-                      {event.flyer_image_url ? (
-                        <div className="h-28 w-full overflow-hidden bg-muted">
-                          <Image
-                            src={event.flyer_image_url}
-                            alt={event.title}
-                            width={640}
-                            height={160}
-                            className="h-full w-full object-cover object-top"
-                            loading="lazy"
-                          />
-                        </div>
-                      ) : null}
-                      <div className="p-3">
-                        <p className="text-sm font-semibold">{event.title}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {formatWeekEventDate(event.start_at)} •{" "}
-                          {event.type === "virtual"
-                            ? "Online"
-                            : event.location || "Onsite"}
-                        </p>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-
-        <section className="rounded-2xl border bg-card p-5 md:p-6">
-          <div className="flex flex-wrap items-center gap-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-            <span className="rounded-full border px-3 py-1">
-              Built for Software Engineering students
+    <main className="flex flex-1 flex-col">
+      <section className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-9 pt-8 md:px-6 md:pt-14">
+        {nextTicket && (
+          <Link
+            href="/my-events"
+            className="enter inline-flex max-w-full items-center gap-3 self-start rounded-full bg-muted py-1.5 pl-3.5 pr-1.5 text-sm text-[#3B3F52]"
+          >
+            <span className="h-2 w-2 shrink-0 animate-pulse-live rounded-full bg-brand-orange" />
+            <span className="truncate">
+              Your next ticket:{" "}
+              <b className="text-brand-ink">{nextTicket.title}</b> ·{" "}
+              {weekdayOf(nextTicket.start_at)} {timeOf(nextTicket.start_at)}
             </span>
-            <span className="rounded-full border px-3 py-1">
-              @my.sliit.lk verified sign-in
+            <span className="shrink-0 rounded-full bg-white px-3 py-1 font-semibold text-brand-ink">
+              Open
             </span>
-            <span className="rounded-full border px-3 py-1">
-              Workshops, hackathons, and tech talks
-            </span>
+          </Link>
+        )}
+
+        <h1
+          className="enter text-[44px] font-extrabold leading-none tracking-tightest text-brand-ink sm:text-6xl lg:text-[76px]"
+          style={{ "--d": "70ms" } as React.CSSProperties}
+        >
+          What&apos;s on at <span className="text-brand">SESC</span>
+        </h1>
+
+        <div
+          className="enter flex flex-wrap items-center gap-3"
+          style={{ "--d": "140ms" } as React.CSSProperties}
+        >
+          <form
+            action="/events"
+            className="relative w-full sm:max-w-[520px] sm:flex-1"
+            role="search"
+          >
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[18px] top-1/2 h-5 w-5 -translate-y-1/2 text-subtle"
+            />
+            <input
+              type="search"
+              name="q"
+              aria-label="Search events"
+              placeholder="Search events"
+              className="h-[52px] w-full rounded-full border border-transparent bg-muted pl-[50px] pr-5 text-base text-brand-ink outline-none transition-[border-color,box-shadow] placeholder:text-subtle focus:border-brand focus:ring-4 focus:ring-brand-tint"
+            />
+          </form>
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+            {categories.map((c, i) => (
+              <Link
+                key={c.href}
+                href={c.href}
+                className={
+                  i === 0
+                    ? "press inline-flex h-11 shrink-0 items-center rounded-full bg-brand-ink px-[18px] text-sm font-semibold text-white"
+                    : "press inline-flex h-11 shrink-0 items-center rounded-full border border-input bg-white px-[18px] text-sm font-semibold text-brand-ink hover:border-brand-ink"
+                }
+              >
+                {c.label}
+              </Link>
+            ))}
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section className="grid gap-4 md:grid-cols-2">
-          <article className="rounded-2xl border bg-card p-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Student Journey
-            </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight">
-              Discover, Register, Attend
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Browse upcoming SE community events, register in one click, and
-              keep QR-ready tickets in one wallet.
-            </p>
-            <div className="mt-5 flex gap-3">
-              <Link
-                href="/events"
-                className="inline-flex items-center rounded-md border bg-foreground px-4 py-2 text-sm font-semibold text-background"
-              >
-                Browse Events
-              </Link>
-              <Link
-                href="/my-events"
-                className="inline-flex items-center rounded-md border px-4 py-2 text-sm font-semibold hover:bg-accent"
-              >
-                View My Events
-              </Link>
-            </div>
-          </article>
-
-          <article className="rounded-2xl border bg-card p-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Event Experience
-            </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight">
-              Everything You Need On Event Day
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Keep your ticket code ready, open your QR quickly, and join your
-              workshop or session without delays.
-            </p>
-            <div className="mt-5 flex gap-3">
-              <Link
-                href="/my-events"
-                className="inline-flex items-center rounded-md border bg-foreground px-4 py-2 text-sm font-semibold text-background"
-              >
-                Open My Tickets
-              </Link>
-              <Link
-                href="/auth/sign-up"
-                className="inline-flex items-center rounded-md border px-4 py-2 text-sm font-semibold hover:bg-accent"
-              >
-                Join Now
-              </Link>
-            </div>
-          </article>
-        </section>
-
-        <section className="rounded-2xl border bg-card p-6 md:p-8">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-            <CalendarDays className="h-4 w-4" />
-            Simple 3-Step Flow
-          </div>
-          <div className="mt-4 grid gap-4 md:grid-cols-3">
-            <div className="rounded-lg border bg-background p-4">
-              <p className="text-sm font-semibold">1. Explore Events</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Find upcoming SESC coding, design, and career events.
-              </p>
-            </div>
-            <div className="rounded-lg border bg-background p-4">
-              <p className="text-sm font-semibold">2. Register Instantly</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Secure your seat and get immediate ticket confirmation.
-              </p>
-            </div>
-            <div className="rounded-lg border bg-background p-4">
-              <p className="text-sm font-semibold">3. Show Your Ticket</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Open your QR ticket from My Events when you arrive.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="rounded-2xl border bg-foreground px-6 py-7 text-background md:px-8 md:py-9">
-          <div className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight">
-                Ready For The Next SESC Tech Event?
+      {featured ? (
+        <section className="mx-auto w-full max-w-[1200px] px-4 md:px-6">
+          <Link
+            href={`/events/${featured.slug}`}
+            className="card-lift enter flex flex-col overflow-hidden rounded-3xl border border-line bg-white md:flex-row"
+            style={{ "--d": "200ms" } as React.CSSProperties}
+          >
+            <EventCover
+              event={featured}
+              priority
+              fit="contain"
+              sizes="(min-width: 768px) 55vw, 100vw"
+              className="min-h-[220px] md:min-h-[400px] md:flex-[1.25]"
+              titleClassName="max-w-[620px] text-[36px] sm:text-[44px] md:text-[60px] leading-[0.98] tracking-tightest md:mb-3 md:ml-3"
+            >
+              <DateBadge
+                iso={featured.start_at}
+                className="absolute left-5 top-5 md:left-7 md:top-7"
+              />
+            </EventCover>
+            <div className="flex flex-col gap-5 p-6 md:flex-1 md:p-9">
+              <span className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+                <span className="h-2 w-2 animate-pulse-live rounded-full bg-brand-orange" />
+                Next up · {typeLabel(featured.type)}
+              </span>
+              <h2 className="text-[28px] font-extrabold leading-[1.05] tracking-[-0.04em] text-brand-ink md:text-[36px]">
+                {featured.title}
               </h2>
-              <p className="mt-2 max-w-2xl text-sm text-background/80">
-                Register in seconds, save your ticket, and stay connected with
-                the Software Engineering student community.
-              </p>
+              {featured.description && (
+                <p className="line-clamp-3 text-base leading-relaxed text-muted-foreground">
+                  {featured.description}
+                </p>
+              )}
+              <dl className="flex flex-col border-t border-line text-[15px]">
+                <div className="flex justify-between gap-4 border-b border-line py-3">
+                  <dt className="text-muted-foreground">When</dt>
+                  <dd className="tabular text-right font-bold text-brand-ink">
+                    {longDate(featured.start_at)} ·{" "}
+                    {timeRange(featured.start_at, featured.end_at)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 border-b border-line py-3">
+                  <dt className="text-muted-foreground">Where</dt>
+                  <dd className="text-right font-bold text-brand-ink">
+                    {placeOf(featured)}
+                  </dd>
+                </div>
+              </dl>
+              <div className="mt-auto flex flex-wrap gap-2.5">
+                {registeredIds.has(featured.id) ? (
+                  <span className="inline-flex h-12 items-center rounded-full bg-[#E9F5EC] px-6 text-[15px] font-bold text-seat-ok">
+                    You&apos;re registered
+                  </span>
+                ) : (
+                  <span className="press inline-flex h-12 items-center rounded-full bg-brand px-7 text-[15px] font-bold text-white">
+                    Register
+                  </span>
+                )}
+                <span className="press inline-flex h-12 items-center gap-2 rounded-full border border-input px-6 text-[15px] font-semibold text-brand-ink">
+                  Details <ArrowRight className="h-4 w-4" />
+                </span>
+              </div>
             </div>
-
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/events"
-                className="inline-flex items-center rounded-md border border-background/30 bg-background px-4 py-2 text-sm font-semibold text-foreground transition-opacity hover:opacity-90"
-              >
-                Start Exploring
-              </Link>
-              <Link
-                href="/auth/login"
-                className="inline-flex items-center rounded-md border border-background/40 px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-background/10"
-              >
-                Sign In To Register
-              </Link>
-            </div>
+          </Link>
+        </section>
+      ) : (
+        <section className="mx-auto w-full max-w-[1200px] px-4 md:px-6">
+          <div className="rounded-3xl bg-surface px-6 py-16 text-center">
+            <p className="text-xl font-bold text-brand-ink">
+              No upcoming events yet
+            </p>
+            <p className="mt-1 text-muted-foreground">
+              New workshops and visits are posted here first. Check back soon.
+            </p>
           </div>
         </section>
+      )}
 
+      {rest.length > 0 && (
+        <section className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-14 md:px-6 md:pt-16">
+          <SectionHeading
+            title="Upcoming"
+            count={events.length}
+            action={
+              <Link
+                href="/events"
+                className="text-[15px] font-semibold text-brand hover:underline"
+              >
+                See all
+              </Link>
+            }
+          />
+          <div className="grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+            {rest.map((event, i) => (
+              <EventCard
+                key={event.id}
+                event={event}
+                registered={registeredIds.has(event.id)}
+                delay={260 + i * 60}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className={rest.length > 0 ? "mt-auto" : "mt-auto pt-16"}>
         <SiteFooter />
       </div>
     </main>

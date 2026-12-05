@@ -1,18 +1,44 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { LogoutButton } from "@/components/logout-button";
-import { ThemeSwitcher } from "@/components/theme-switcher";
+import { BrandMark } from "@/components/brand-mark";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
+
+type SessionInfo = {
+  email: string;
+  name: string;
+  isAdmin: boolean;
+  isVolunteer: boolean;
+};
+
+export function initialsOf(name: string) {
+  const parts = name.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
+  const letters = (parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "");
+  return (letters || name.slice(0, 2)).toUpperCase();
+}
+
+/** Admin and volunteer areas have their own chrome. */
+export function usesPortalChrome(pathname: string | null) {
+  return !(pathname?.startsWith("/admin") || pathname?.startsWith("/volunteer"));
+}
 
 export function Navbar() {
-  const [email, setEmail] = useState<string | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+  const [session, setSession] = useState<SessionInfo | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -23,20 +49,32 @@ export function Navbar() {
       } = await supabase.auth.getUser();
 
       if (!user) {
-        setEmail(null);
-        setIsAdmin(false);
+        setSession(null);
+        setLoaded(true);
         return;
       }
 
-      setEmail(user.email ?? null);
-
       const { data: profile } = await supabase
         .from("profiles")
-        .select("is_admin")
+        .select("full_name, is_admin, is_volunteer")
         .eq("id", user.id)
         .maybeSingle();
 
-      setIsAdmin(Boolean(profile?.is_admin));
+      const name =
+        profile?.full_name?.trim() ||
+        (typeof user.user_metadata?.full_name === "string"
+          ? user.user_metadata.full_name
+          : "") ||
+        user.email ||
+        "Student";
+
+      setSession({
+        email: user.email ?? "",
+        name,
+        isAdmin: Boolean(profile?.is_admin),
+        isVolunteer: Boolean(profile?.is_volunteer),
+      });
+      setLoaded(true);
     };
 
     loadSession();
@@ -47,116 +85,118 @@ export function Navbar() {
       loadSession();
     });
 
-    return () => {
-      subscription.unsubscribe();
-    };
+    return () => subscription.unsubscribe();
   }, []);
 
-  const primaryLinkHref = isAdmin ? "/admin/events" : "/events";
-  const primaryLinkLabel = isAdmin ? "Dashboard" : "Events";
-  const showMyEventsLink = Boolean(email) && !isAdmin;
+  if (
+    !usesPortalChrome(pathname) ||
+    pathname?.startsWith("/auth") ||
+    pathname?.startsWith("/complete-profile")
+  )
+    return null;
+
+  const logout = async () => {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/auth/login");
+  };
+
+  const links = [
+    { href: "/events", label: "Events", active: pathname?.startsWith("/events") },
+    {
+      href: "/my-events",
+      label: "My tickets",
+      active: pathname?.startsWith("/my-events"),
+    },
+  ];
 
   return (
-    <nav className="w-full border-b border-b-foreground/10">
-      <div className="max-w-5xl mx-auto px-5 text-sm">
-        <div className="flex h-16 items-center justify-between gap-3">
-          <div className="flex items-center gap-4 font-semibold">
+    <header className="sticky top-0 z-40 border-b border-line bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75">
+      <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center gap-7 px-4 md:h-[68px] md:px-6">
+        <BrandMark />
+
+        <nav
+          aria-label="Main"
+          className="hidden items-center gap-1 text-[15px] font-medium text-muted-foreground md:flex"
+        >
+          {links.map((link) => (
             <Link
-              href="/"
-              className="tracking-tight"
-              onClick={() => setIsMobileMenuOpen(false)}
+              key={link.href}
+              href={link.href}
+              className={cn(
+                "rounded-lg px-3 py-2 transition-colors hover:text-brand-ink",
+                link.active && "bg-muted text-brand-ink",
+              )}
             >
-              SESC Events
+              {link.label}
             </Link>
-            <div className="hidden md:flex items-center gap-4 font-semibold">
-              <Link
-                href={primaryLinkHref}
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {primaryLinkLabel}
-              </Link>
-              {showMyEventsLink && (
-                <Link
-                  href="/my-events"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  My Events
-                </Link>
-              )}
-            </div>
-          </div>
-
-          <div className="hidden md:flex ml-auto items-center gap-2">
-            {email ? (
-              <div className="flex items-center gap-4">
-                Hey, {email}! <LogoutButton />
-              </div>
-            ) : (
-              <Button asChild size="sm" variant="default">
-                <Link href="/auth/login">Sign in</Link>
-              </Button>
-            )}
-            <ThemeSwitcher />
-          </div>
-
-          <div className="md:hidden ml-auto flex items-center gap-2">
-            <ThemeSwitcher />
-            <Button
-              variant="outline"
-              size="sm"
-              aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+          ))}
+          {session?.isAdmin && (
+            <Link
+              href="/admin/events"
+              className="rounded-lg px-3 py-2 transition-colors hover:text-brand-ink"
             >
-              {isMobileMenuOpen ? (
-                <X className="size-4" />
-              ) : (
-                <Menu className="size-4" />
-              )}
-            </Button>
-          </div>
-        </div>
+              Admin
+            </Link>
+          )}
+        </nav>
 
-        {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-b-foreground/10 py-3 flex flex-col gap-3">
-            <div className="flex flex-col gap-2 font-medium">
-              <Link
-                href={primaryLinkHref}
-                className="text-muted-foreground hover:text-foreground transition-colors"
-                onClick={() => setIsMobileMenuOpen(false)}
+        <div className="ml-auto flex items-center gap-2">
+          {!loaded ? (
+            <span className="skeleton h-9 w-9 rounded-full" aria-hidden="true" />
+          ) : session ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label="Account menu"
+                className="press flex h-9 w-9 items-center justify-center rounded-full bg-muted text-[13px] font-bold text-brand-ink outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {primaryLinkLabel}
-              </Link>
-              {showMyEventsLink && (
-                <Link
-                  href="/my-events"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                  onClick={() => setIsMobileMenuOpen(false)}
+                {initialsOf(session.name)}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="w-60 rounded-2xl border-line p-1.5"
+              >
+                <DropdownMenuLabel className="flex flex-col gap-0.5 px-2.5 py-2">
+                  <span className="truncate text-sm font-bold">
+                    {session.name}
+                  </span>
+                  <span className="truncate text-xs font-normal text-muted-foreground">
+                    {session.email}
+                  </span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">
+                  <Link href="/my-events">My tickets</Link>
+                </DropdownMenuItem>
+                {session.isAdmin && (
+                  <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">
+                    <Link href="/admin/events">Admin console</Link>
+                  </DropdownMenuItem>
+                )}
+                {(session.isVolunteer || session.isAdmin) && (
+                  <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">
+                    <Link href="/volunteer">Door check-in</Link>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onSelect={logout}
+                  className="rounded-lg px-2.5 py-2 text-destructive focus:text-destructive"
                 >
-                  My Events
-                </Link>
-              )}
-            </div>
-
-            {email ? (
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-xs text-muted-foreground truncate max-w-[70%]">
-                  Hey, {email}!
-                </p>
-                <LogoutButton />
-              </div>
-            ) : (
-              <Button asChild size="sm" variant="default" className="w-full">
-                <Link
-                  href="/auth/login"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  Sign in
-                </Link>
-              </Button>
-            )}
-          </div>
-        )}
+                  Sign out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Link
+              href="/auth/login"
+              className="press inline-flex h-10 items-center rounded-full bg-brand px-[18px] text-sm font-semibold text-white"
+            >
+              Sign in
+            </Link>
+          )}
+        </div>
       </div>
-    </nav>
+    </header>
   );
 }

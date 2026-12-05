@@ -1,58 +1,63 @@
 import { Suspense } from "react";
 
+import { SiteFooter } from "@/components/site-footer";
 import { createClient } from "@/lib/supabase/server";
+import { upcomingOnly } from "@/lib/event-display";
 import { EventsExplorer, type Event } from "./EventsExplorer";
+import { EventsGridSkeleton } from "./loading";
 
-async function getPublishedEvents(): Promise<Event[]> {
+async function getData() {
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("events")
-    .select(
-      "id, slug, title, type, start_at, end_at, color_code, flyer_image_url, location",
-    )
-    .eq("status", "published")
-    .order("start_at", { ascending: true });
+  const [{ data, error }, { data: auth }] = await Promise.all([
+    supabase
+      .from("events")
+      .select(
+        "id, slug, title, type, start_at, end_at, color_code, flyer_image_url, location",
+      )
+      .eq("status", "published")
+      .order("start_at", { ascending: true }),
+    supabase.auth.getUser(),
+  ]);
 
   if (error) {
     console.error("Error fetching events", error);
-    return [];
   }
 
-  return data ?? [];
+  let registeredIds: string[] = [];
+  if (auth.user) {
+    const { data: regs } = await supabase
+      .from("event_registrations")
+      .select("event_id")
+      .eq("user_id", auth.user.id)
+      .eq("status", "registered");
+    registeredIds = (regs ?? []).map((r) => r.event_id as string);
+  }
+
+  return { events: (data ?? []) as Event[], registeredIds };
 }
 
 export default async function EventsPage() {
-  const events = await getPublishedEvents();
+  const { events, registeredIds } = await getData();
+  const upcomingCount = upcomingOnly(events).length;
 
   return (
-    <main className="min-h-screen w-full bg-[radial-gradient(80%_50%_at_10%_0%,#fef3c7,transparent),radial-gradient(70%_45%_at_90%_20%,#dbeafe,transparent)]">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 py-10 md:gap-14 md:py-14">
-        <header className="relative overflow-hidden rounded-3xl border bg-card/95 p-6 shadow-sm md:p-10">
-          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-amber-300/30 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-8 left-8 h-32 w-32 rounded-full bg-blue-300/30 blur-3xl" />
-          <div className="relative flex flex-col gap-4">
-            <p className="inline-flex w-fit rounded-full border bg-background/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              SESC Software Engineering Community
-            </p>
-            <h1 className="max-w-3xl text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl">
-              Find Your Next SESC Event
-            </h1>
-            <p className="max-w-2xl text-base text-muted-foreground md:text-lg">
-              Discover workshops, campus events, and industry visits. Search by
-              name or choose a category to find the right event for you.
-            </p>
-          </div>
+    <main className="flex flex-1 flex-col">
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-20 pt-8 md:px-6 md:pt-14">
+        <header className="enter flex flex-wrap items-end justify-between gap-3">
+          <h1 className="text-[44px] font-extrabold leading-none tracking-tightest text-brand-ink md:text-[60px]">
+            Events
+          </h1>
+          <p className="tabular text-[15px] text-muted-foreground">
+            <b className="text-brand-ink">{upcomingCount}</b> upcoming
+          </p>
         </header>
 
-        <Suspense
-          fallback={
-            <p className="text-sm text-muted-foreground">Loading events...</p>
-          }
-        >
-          <EventsExplorer events={events} />
+        <Suspense fallback={<EventsGridSkeleton />}>
+          <EventsExplorer events={events} registeredIds={registeredIds} />
         </Suspense>
       </div>
+      <SiteFooter />
     </main>
   );
 }

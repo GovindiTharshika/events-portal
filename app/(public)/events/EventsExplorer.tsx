@@ -1,95 +1,40 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
+import { Search } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 
-export type Event = {
-  id: string;
-  slug: string;
-  title: string;
-  type: "onsite" | "virtual" | "industry_visit";
-  start_at: string;
-  end_at: string;
-  color_code: string | null;
-  flyer_image_url: string | null;
-  location: string | null;
-};
+import { EventCard } from "@/components/event-card";
+import { type EventSummary, isPast, monthKey } from "@/lib/event-display";
+import { cn } from "@/lib/utils";
 
-type Category = "all" | "industry" | "campus";
+export type Event = EventSummary & { end_at: string };
+
+type Category = "all" | "campus" | "online" | "industry";
 
 const categoryOptions: { value: Category; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "industry", label: "Industry Visits" },
-  { value: "campus", label: "Campus Events" },
+  { value: "campus", label: "Campus events" },
+  { value: "online", label: "Online" },
+  { value: "industry", label: "Industry visits" },
 ];
 
 function readCategory(value: string | null): Category {
-  return value === "industry" || value === "campus" ? value : "all";
+  return value === "industry" || value === "campus" || value === "online"
+    ? value
+    : "all";
 }
 
-function formatDateRange(startIso: string, endIso: string) {
-  const start = new Date(startIso);
-  const end = new Date(endIso);
-  const sameDay =
-    start.getFullYear() === end.getFullYear() &&
-    start.getMonth() === end.getMonth() &&
-    start.getDate() === end.getDate();
-  const dateFormatter = new Intl.DateTimeFormat("en", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-  const timeFormatter = new Intl.DateTimeFormat("en", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-
-  if (sameDay) {
-    return `${dateFormatter.format(start)} · ${timeFormatter.format(start)} – ${timeFormatter.format(end)}`;
-  }
-  return `${dateFormatter.format(start)} – ${dateFormatter.format(end)}`;
-}
-
-function EventCard({ event }: { event: Event }) {
-  return (
-    <li>
-      <Link
-        href={`/events/${event.slug}`}
-        className="group block overflow-hidden rounded-xl border bg-card transition-colors hover:bg-accent/30"
-      >
-        {event.flyer_image_url && (
-          <div className="aspect-[16/9] w-full overflow-hidden bg-muted">
-            <Image
-              src={event.flyer_image_url}
-              alt={event.title}
-              width={960}
-              height={540}
-              unoptimized
-              loading="lazy"
-              className="h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-[1.02]"
-            />
-          </div>
-        )}
-        <div className="p-4">
-          <h3 className="text-lg font-semibold">{event.title}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {formatDateRange(event.start_at, event.end_at)}
-          </p>
-          <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {event.type === "virtual" ? "Online" : event.location || "Onsite"}
-          </p>
-        </div>
-      </Link>
-    </li>
-  );
+function matchesCategory(event: Event, category: Category) {
+  if (category === "all") return true;
+  if (category === "industry") return event.type === "industry_visit";
+  if (category === "online") return event.type === "virtual";
+  return event.type === "onsite";
 }
 
 function writeFiltersToUrl(pathname: string, query: string, category: Category) {
   const params = new URLSearchParams(window.location.search);
-  const normalizedQuery = query;
 
-  if (normalizedQuery) params.set("q", normalizedQuery);
+  if (query) params.set("q", query);
   else params.delete("q");
 
   if (category === "all") params.delete("category");
@@ -99,148 +44,169 @@ function writeFiltersToUrl(pathname: string, query: string, category: Category) 
   window.history.replaceState(null, "", search ? `${pathname}?${search}` : pathname);
 }
 
-export function EventsExplorer({ events }: { events: Event[] }) {
+function groupByMonth(events: Event[]) {
+  const groups: { month: string; events: Event[] }[] = [];
+  for (const event of events) {
+    const month = monthKey(event.start_at);
+    const last = groups[groups.length - 1];
+    if (last && last.month === month) last.events.push(event);
+    else groups.push({ month, events: [event] });
+  }
+  return groups;
+}
+
+export function EventsExplorer({
+  events,
+  registeredIds = [],
+}: {
+  events: Event[];
+  registeredIds?: string[];
+}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const query = searchParams.get("q") ?? "";
-  const categoryFromUrl = readCategory(searchParams.get("category"));
+  const category = readCategory(searchParams.get("category"));
+  const registered = new Set(registeredIds);
 
   const normalizedQuery = query.trim().toLowerCase();
-  const matchingEvents = events.filter((event) => {
-    const matchesQuery = event.title.toLowerCase().includes(normalizedQuery);
-    const matchesCategory =
-      categoryFromUrl === "all" ||
-      (categoryFromUrl === "industry" && event.type === "industry_visit") ||
-      (categoryFromUrl === "campus" && event.type !== "industry_visit");
-
-    return matchesQuery && matchesCategory;
-  });
-
-  const industryVisits = matchingEvents.filter(
-    (event) => event.type === "industry_visit",
+  const matching = events.filter(
+    (event) =>
+      matchesCategory(event, category) &&
+      (event.title.toLowerCase().includes(normalizedQuery) ||
+        (event.location ?? "").toLowerCase().includes(normalizedQuery)),
   );
-  const campusEvents = matchingEvents.filter(
-    (event) => event.type !== "industry_visit",
-  );
-
-  function updateQuery(value: string) {
-    writeFiltersToUrl(pathname, value, categoryFromUrl);
-  }
-
-  function updateCategory(category: Category) {
-    writeFiltersToUrl(pathname, query, category);
-  }
-
-  function clearFilters() {
-    writeFiltersToUrl(pathname, "", "all");
-  }
+  const upcoming = matching.filter((event) => !isPast(event));
+  const past = matching.filter((event) => isPast(event)).reverse();
 
   return (
-    <div className="flex flex-col gap-8 pb-10">
-      <section
-        aria-label="Search and filter events"
-        className="flex flex-col gap-4 rounded-2xl border bg-card p-5 md:p-6"
-      >
-        <label
-          htmlFor="event-search"
-          className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground"
-        >
-          Search events
+    <div className="flex flex-col gap-12">
+      <div className="enter flex flex-wrap items-center gap-3" style={{ "--d": "80ms" } as React.CSSProperties}>
+        <label className="relative w-full sm:max-w-[440px] sm:flex-1">
+          <span className="sr-only">Search events</span>
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[18px] top-1/2 h-5 w-5 -translate-y-1/2 text-subtle"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => writeFiltersToUrl(pathname, e.target.value, category)}
+            placeholder="Search events or venues"
+            className="h-[52px] w-full rounded-full border border-transparent bg-muted pl-[50px] pr-5 text-base text-brand-ink outline-none transition-[border-color,box-shadow] placeholder:text-subtle focus:border-brand focus:ring-4 focus:ring-brand-tint"
+          />
         </label>
-        <input
-          id="event-search"
-          type="search"
-          value={query}
-          onChange={(event) => updateQuery(event.target.value)}
-          placeholder="Search by event name..."
-          className="h-12 w-full rounded-xl border bg-background px-4 text-sm outline-none transition-shadow placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring md:max-w-xl"
-        />
-
         <div
-          className="flex flex-wrap gap-2"
           role="group"
           aria-label="Event category"
+          className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
         >
-          {categoryOptions.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={categoryFromUrl === option.value}
-              onClick={() => updateCategory(option.value)}
-              className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
-                categoryFromUrl === option.value
-                  ? "border-foreground bg-foreground text-background"
-                  : "bg-background text-foreground hover:bg-accent"
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
+          {categoryOptions.map((option) => {
+            const active = category === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => writeFiltersToUrl(pathname, query, option.value)}
+                className={cn(
+                  "press h-11 shrink-0 rounded-full border px-[18px] text-sm font-semibold transition-colors",
+                  active
+                    ? "border-brand-ink bg-brand-ink text-white"
+                    : "border-input bg-white text-brand-ink hover:border-brand-ink",
+                )}
+              >
+                {option.label}
+              </button>
+            );
+          })}
         </div>
-      </section>
+      </div>
 
       {events.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No events have been published yet. Please check back soon.
-        </p>
-      ) : matchingEvents.length === 0 ? (
-        <div className="rounded-2xl border bg-card p-8 text-center">
-          <p className="text-lg font-semibold">No events match your search.</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Try another name or clear your filters to see all events.
-          </p>
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="mt-4 inline-flex items-center rounded-md border bg-foreground px-4 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-90"
-          >
-            Clear filters
-          </button>
-        </div>
+        <EmptyState
+          title="No events published yet"
+          body="New workshops and visits appear here first. Check back soon."
+        />
+      ) : matching.length === 0 ? (
+        <EmptyState
+          title="No events found"
+          body="Try another word, or switch the filter back to All."
+          action={
+            <button
+              type="button"
+              onClick={() => writeFiltersToUrl(pathname, "", "all")}
+              className="press mt-5 h-11 rounded-full bg-brand-ink px-5 text-sm font-semibold text-white"
+            >
+              Clear filters
+            </button>
+          }
+        />
       ) : (
-        <div className="flex flex-col gap-12">
-          {industryVisits.length > 0 && (
-            <section className="rounded-2xl border bg-card p-5 md:p-6">
-              <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                    Featured Category
-                  </p>
-                  <h2 className="mt-2 text-2xl font-bold tracking-tight">
-                    Industry Visits
-                  </h2>
-                </div>
-                <span className="rounded-full border bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-                  Limited Seats
+        <>
+          {groupByMonth(upcoming).map((group) => (
+            <section key={group.month} className="flex flex-col gap-5">
+              <h2 className="flex items-baseline gap-3 text-[26px] font-extrabold tracking-[-0.03em] text-brand-ink">
+                {group.month}
+                <span className="tabular text-sm font-medium text-subtle">
+                  {group.events.length}{" "}
+                  {group.events.length === 1 ? "event" : "events"}
                 </span>
-              </div>
-              <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {industryVisits.map((event) => (
-                  <EventCard key={event.id} event={event} />
+              </h2>
+              <ul className="grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+                {group.events.map((event, i) => (
+                  <li key={event.id} className="flex">
+                    <EventCard
+                      event={event}
+                      registered={registered.has(event.id)}
+                      delay={120 + i * 60}
+                    />
+                  </li>
                 ))}
               </ul>
             </section>
+          ))}
+
+          {upcoming.length === 0 && (
+            <EmptyState
+              title="Nothing upcoming right now"
+              body="These are the past events that match. New ones are posted here first."
+            />
           )}
 
-          {campusEvents.length > 0 && (
-            <section className="rounded-2xl border bg-card p-5 md:p-6">
-              <div className="mb-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Explore More
-                </p>
-                <h2 className="mt-2 text-2xl font-bold tracking-tight">
-                  Campus Events
-                </h2>
-              </div>
-              <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {campusEvents.map((event) => (
-                  <EventCard key={event.id} event={event} />
+          {past.length > 0 && (
+            <section className="flex flex-col gap-5 border-t border-line pt-10">
+              <h2 className="text-[22px] font-extrabold tracking-[-0.03em] text-brand-ink">
+                Past events
+              </h2>
+              <ul className="grid gap-x-6 gap-y-9 opacity-80 sm:grid-cols-2 lg:grid-cols-4">
+                {past.slice(0, 8).map((event) => (
+                  <li key={event.id} className="flex">
+                    <EventCard event={event} registered={registered.has(event.id)} />
+                  </li>
                 ))}
               </ul>
             </section>
           )}
-        </div>
+        </>
       )}
+    </div>
+  );
+}
+
+function EmptyState({
+  title,
+  body,
+  action,
+}: {
+  title: string;
+  body: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="animate-fade-in rounded-3xl bg-surface px-6 py-16 text-center">
+      <p className="text-xl font-bold text-brand-ink">{title}</p>
+      <p className="mt-1 text-[15px] text-muted-foreground">{body}</p>
+      {action}
     </div>
   );
 }

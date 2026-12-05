@@ -1,57 +1,35 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import Image from "next/image";
+import { ArrowLeft, Info } from "lucide-react";
 
+import { DateBadge, EventCover } from "@/components/event-card";
+import { SiteFooter } from "@/components/site-footer";
 import { createClient } from "@/lib/supabase/server";
-import { cn } from "@/lib/utils";
+import {
+  type EventSummary,
+  isPast,
+  longDate,
+  placeOf,
+  timeRange,
+  typeLabel,
+} from "@/lib/event-display";
 import { EventRegistrationSection } from "./EventRegistrationSection";
 
-type Event = {
-  id: string;
-  slug: string;
-  title: string;
+type Event = EventSummary & {
   description: string;
-  type: "onsite" | "virtual" | "industry_visit";
-  start_at: string;
-  end_at: string;
-  location: string | null;
   meeting_url: string | null;
-  flyer_image_url: string | null;
-  color_code: string | null;
+  capacity: number | null;
 };
 
 type PageProps = {
-  params: Promise<{
-    slug: string;
-  }>;
+  params: Promise<{ slug: string }>;
 };
 
-function formatDateRange(startIso: string, endIso: string) {
-  const start = new Date(startIso);
-  const end = new Date(endIso);
-
-  const sameDay =
-    start.getFullYear() === end.getFullYear() &&
-    start.getMonth() === end.getMonth() &&
-    start.getDate() === end.getDate();
-
-  const dateFormatter = new Intl.DateTimeFormat("en", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-
-  const timeFormatter = new Intl.DateTimeFormat("en", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-
-  if (sameDay) {
-    return `${dateFormatter.format(start)} · ${timeFormatter.format(start)} – ${timeFormatter.format(end)}`;
-  }
-
-  return `${dateFormatter.format(start)} – ${dateFormatter.format(end)}`;
-}
+const typeAccent: Record<Event["type"], string> = {
+  onsite: "text-brand",
+  virtual: "text-[#0F766E]",
+  industry_visit: "text-seat-low",
+};
 
 export default async function EventDetailPage(props: PageProps) {
   const params = await props.params;
@@ -64,7 +42,7 @@ export default async function EventDetailPage(props: PageProps) {
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id, slug, title, description, type, start_at, end_at, location, meeting_url, flyer_image_url, color_code, status",
+      "id, slug, title, description, type, start_at, end_at, location, meeting_url, flyer_image_url, color_code, capacity, status",
     )
     .eq("slug", params.slug)
     .single();
@@ -73,125 +51,193 @@ export default async function EventDetailPage(props: PageProps) {
     notFound();
   }
 
-  const event: Event = data;
+  const event = data as Event;
 
   let initiallyRegistered = false;
   let hasSecurityData = false;
+  let studentName: string | null = null;
+  let studentId: string | null = null;
 
   if (user) {
-    const { data: registration } = await supabase
-      .from("event_registrations")
-      .select("id, status")
-      .eq("event_id", event.id)
-      .eq("user_id", user.id)
-      .in("status", ["registered", "confirmed", "pending"])
-      .maybeSingle();
+    const [{ data: registration }, { data: profile }] = await Promise.all([
+      supabase
+        .from("event_registrations")
+        .select("id, status")
+        .eq("event_id", event.id)
+        .eq("user_id", user.id)
+        .in("status", ["registered", "confirmed", "pending"])
+        .maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("full_name, student_id, nic_number, phone_number")
+        .eq("id", user.id)
+        .single(),
+    ]);
 
     initiallyRegistered = Boolean(registration);
-
-    // 2. NEW: Check if they have their security data filled out
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("nic_number, phone_number")
-      .eq("id", user.id)
-      .single();
-
-    if (profile?.nic_number && profile?.phone_number) {
-      hasSecurityData = true;
-    }
+    hasSecurityData = Boolean(profile?.nic_number && profile?.phone_number);
+    studentName =
+      profile?.full_name?.trim() ||
+      (typeof user.user_metadata?.full_name === "string"
+        ? user.user_metadata.full_name
+        : null) ||
+      user.email ||
+      null;
+    studentId = profile?.student_id ?? null;
   }
 
+  const ended = isPast(event);
+  const isVisit = event.type === "industry_visit";
+
+  const details = [
+    { label: "Date", value: longDate(event.start_at) },
+    { label: "Time", value: timeRange(event.start_at, event.end_at) },
+    { label: event.type === "virtual" ? "Where" : "Venue", value: placeOf(event) },
+    {
+      label: isVisit ? "Bus seats" : "Capacity",
+      value: event.capacity ? `${event.capacity} seats` : "Open",
+    },
+  ];
+
   return (
-    <main className="min-h-screen w-full flex justify-center">
-      <article className="w-full max-w-5xl px-5 py-10 flex flex-col gap-6">
-        <header className="rounded-lg border bg-card overflow-hidden">
-          <div className="h-1 w-full bg-foreground/70" />
-          <div className="p-5 flex flex-col gap-4">
-            <div className="flex items-start justify-between gap-3">
-              <h1 className="text-3xl font-bold tracking-tight">
-                {event.title}
-              </h1>
-              <span
-                className={cn(
-                  "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium capitalize",
-                  event.type === "virtual"
-                    ? "bg-blue-50 text-blue-700 border-blue-100 dark:bg-blue-950/40 dark:text-blue-200 dark:border-blue-900"
-                    : "bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-900",
-                )}
-              >
-                {event.type}
+    <main className="flex flex-1 flex-col">
+      <div className="mx-auto w-full max-w-[1200px] px-4 pt-6 md:px-6 md:pt-8">
+        <Link
+          href="/events"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-brand-ink"
+        >
+          <ArrowLeft className="h-4 w-4" /> All events
+        </Link>
+      </div>
+
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-4 pb-20 pt-5 md:px-6 lg:flex-row lg:items-start lg:gap-12">
+        <article className="flex min-w-0 flex-col gap-8 lg:flex-[1.7]">
+          <EventCover
+            event={event}
+            priority
+            fit="contain"
+            sizes="(min-width: 1024px) 60vw, 100vw"
+            className="enter aspect-[16/9] min-h-[220px] rounded-[26px]"
+            titleClassName="max-w-[560px] text-[40px] sm:text-[56px] md:text-[64px] leading-[0.98] tracking-tightest md:mb-4 md:ml-4"
+          >
+            <DateBadge
+              iso={event.start_at}
+              className="absolute left-5 top-5 md:left-7 md:top-7"
+            />
+          </EventCover>
+
+          <header
+            className="enter flex flex-col gap-3"
+            style={{ "--d": "80ms" } as React.CSSProperties}
+          >
+            <span className={`text-sm font-semibold ${typeAccent[event.type]}`}>
+              {typeLabel(event.type)} · organised by SESC
+            </span>
+            <h1 className="text-[32px] font-extrabold leading-[1.04] tracking-[-0.04em] text-brand-ink md:text-[46px]">
+              {event.title}
+            </h1>
+            {ended && (
+              <span className="self-start rounded-full bg-muted px-3 py-1 text-[13px] font-semibold text-muted-foreground">
+                This event has ended
               </span>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {formatDateRange(event.start_at, event.end_at)}
-            </p>
-            {event.location && (
-              <p className="text-sm text-muted-foreground">
-                {event.type === "virtual" ? "Online · " : "Onsite · "}
-                {event.location}
-              </p>
             )}
-          </div>
-        </header>
+          </header>
 
-        <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
-          <div className="flex flex-col gap-6">
-            {event.flyer_image_url && (
-              <div className="overflow-hidden rounded-lg border bg-muted">
-                <Image
-                  src={event.flyer_image_url}
-                  alt={event.title}
-                  width={1200}
-                  height={700}
-                  unoptimized
-                  sizes="(min-width: 1024px) 58vw, 100vw"
-                  className="w-full max-h-[520px] object-cover"
-                />
+          <dl
+            className="enter grid grid-cols-2 gap-3"
+            style={{ "--d": "140ms" } as React.CSSProperties}
+          >
+            {details.map((d) => (
+              <div
+                key={d.label}
+                className="flex flex-col gap-1 rounded-2xl bg-surface p-4 md:p-[18px]"
+              >
+                <dt className="text-[13px] text-muted-foreground">{d.label}</dt>
+                <dd className="tabular text-[15px] font-bold text-brand-ink md:text-base">
+                  {d.value}
+                </dd>
               </div>
-            )}
-          </div>
+            ))}
+          </dl>
 
-          <aside className="flex flex-col gap-4 lg:sticky lg:top-20">
-            <section className="prose prose-sm sm:prose-base dark:prose-invert max-w-none rounded-lg border bg-card p-5">
-              <h2>About this event</h2>
-              <p>{event.description}</p>
-            </section>
+          <section
+            className="enter flex flex-col gap-3"
+            style={{ "--d": "200ms" } as React.CSSProperties}
+          >
+            <h2 className="text-[22px] font-extrabold tracking-[-0.03em] text-brand-ink">
+              About
+            </h2>
+            <p className="whitespace-pre-line text-[17px] leading-[1.7] text-[#3B3F52]">
+              {event.description}
+            </p>
+          </section>
 
-            <section className="rounded-lg border bg-card p-5 flex flex-col gap-2">
-              <h2 className="font-semibold text-lg">How to join</h2>
+          <section
+            className="enter flex gap-3.5 rounded-[18px] p-[18px] text-[15px] leading-relaxed"
+            style={
+              {
+                "--d": "240ms",
+                backgroundColor: event.type === "virtual" ? "#E7F4F2" : isVisit ? "#FDF3E2" : "#EEF0F8",
+                color: event.type === "virtual" ? "#0F766E" : isVisit ? "#8A4B0F" : "#253171",
+              } as React.CSSProperties
+            }
+          >
+            <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <div>
+              <b>How to join.</b>{" "}
               {event.type === "virtual" && event.meeting_url ? (
-                <p className="text-sm text-muted-foreground">
-                  This is an online event. You can join using this link:{" "}
+                <>
+                  This is an online session. Join here:{" "}
                   <a
                     href={event.meeting_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-medium underline underline-offset-4"
+                    className="break-all font-semibold underline underline-offset-4"
                   >
                     {event.meeting_url}
                   </a>
-                </p>
+                </>
+              ) : event.type === "virtual" ? (
+                "This is an online session. The joining link is shared with registered students."
+              ) : isVisit ? (
+                "Bring your physical NIC: it is checked at the company gate. Seats on the bus are limited to registered students."
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  This is an onsite event. Please arrive at the venue a few
-                  minutes early so we can start on time.
-                </p>
+                "Show the QR code from My tickets at the door. Please arrive a few minutes early."
               )}
-            </section>
+            </div>
+          </section>
+        </article>
 
-            <section className="rounded-lg border bg-muted/40 p-5 flex flex-col gap-2">
-              <h2 className="font-semibold text-lg">Registration</h2>
+        <aside className="w-full lg:sticky lg:top-24 lg:flex-1">
+          <div
+            className="animate-pop rounded-3xl border border-line p-6 shadow-[0_20px_40px_-28px_rgba(17,19,34,.3)]"
+            style={{ animationDelay: "120ms" }}
+          >
+            <div className="mb-5 flex items-baseline justify-between">
+              <h2 className="text-[22px] font-extrabold tracking-[-0.03em] text-brand-ink">
+                Register
+              </h2>
+              <span className="text-sm font-bold text-seat-ok">Free</span>
+            </div>
+            {ended ? (
+              <p className="rounded-2xl bg-muted p-4 text-[15px] text-muted-foreground">
+                Registration is closed because this event has ended.
+              </p>
+            ) : (
               <EventRegistrationSection
                 eventType={event.type}
                 slug={event.slug}
                 isLoggedIn={Boolean(user)}
                 initiallyRegistered={initiallyRegistered}
                 hasSecurityData={hasSecurityData}
+                studentName={studentName}
+                studentId={studentId}
               />
-            </section>
-          </aside>
-        </div>
-      </article>
+            )}
+          </div>
+        </aside>
+      </div>
+      <SiteFooter />
     </main>
   );
 }

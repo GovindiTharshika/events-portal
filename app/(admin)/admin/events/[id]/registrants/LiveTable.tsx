@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { createClient } from "@/lib/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
+import Link from "next/link";
+import { Download, ScanLine } from "lucide-react";
 import { AttendanceToggle } from "./AttendanceToggle";
 
 type LiveRegistrantRow = {
@@ -29,6 +30,7 @@ type Props = {
 function formatTimestamp(iso: string) {
   const d = new Date(iso);
   return new Intl.DateTimeFormat("en", {
+    timeZone: "Asia/Colombo",
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -157,139 +159,108 @@ export function LiveTable({
     URL.revokeObjectURL(url);
   };
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight">
-            Registrants · {eventTitle}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {formatTimestamp(eventStartAt)}
-          </p>
-        </div>
+  const isVisit = eventType === "industry_visit";
+  const pct = registrantCount ? Math.round((attendedCount / registrantCount) * 100) : 0;
 
-        <div className="flex flex-col sm:items-end gap-3 w-full sm:w-auto">
-          {/* 🔥 NEW EXPORT BUTTON */}
+  return (
+    <>
+      <div className="enter flex flex-wrap items-end justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Link href="/admin/events" className="text-sm font-semibold text-muted-foreground hover:text-brand-ink">
+            ← Events
+          </Link>
+          <span className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+            <span className="h-2 w-2 animate-pulse-live rounded-full bg-brand-orange" />
+            Live · {formatTimestamp(eventStartAt)}
+          </span>
+          <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.04em] text-brand-ink md:text-[34px]">
+            {eventTitle}
+          </h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={handleExportCSV}
             disabled={rows.length === 0}
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90 disabled:opacity-50 transition-colors"
+            className="press inline-flex h-11 items-center gap-2 rounded-full border border-input bg-white px-5 text-[15px] font-semibold text-brand-ink disabled:opacity-50"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="mr-2"
-            >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" x2="12" y1="15" y2="3" />
-            </svg>
-            Export Manifest (CSV)
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Export CSV
           </button>
-
-          <div className="flex w-full gap-2 sm:w-auto">
-            <Card className="w-full sm:w-fit sm:min-w-[150px]">
-              <CardContent className="p-3">
-                <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                  Registrant Count
-                </p>
-                <p className="mt-1 text-2xl font-bold leading-none">
-                  {registrantCount}
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="w-full sm:w-fit sm:min-w-[150px]">
-              <CardContent className="p-3">
-                <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                  Attended Count
-                </p>
-                <p className="mt-1 text-2xl font-bold leading-none">
-                  {attendedCount}
-                </p>
-              </CardContent>
-            </Card>
-          </div>
+          {eventType === "onsite" && (
+            <Link
+              href={`/admin/events/${eventId}/scan`}
+              className="press inline-flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-[15px] font-bold text-white"
+            >
+              <ScanLine className="h-4 w-4" aria-hidden="true" />
+              Open scanner
+            </Link>
+          )}
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-x-12 gap-y-4 rounded-[20px] bg-white px-6 py-5">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-[13px] text-muted-foreground">{isVisit ? "Boarded" : "Checked in"}</span>
+          <span className="tabular text-[34px] font-extrabold leading-none tracking-[-0.04em] text-brand-ink">
+            {attendedCount}
+            <span className="text-lg font-bold text-subtle"> / {registrantCount}</span>
+          </span>
+        </div>
+        <div className="h-2.5 min-w-[200px] flex-1 overflow-hidden rounded-full bg-line">
+          <div className="h-2.5 animate-grow rounded-full bg-seat-ok transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        </div>
+        <span className="tabular text-[15px] font-bold text-brand-ink">{pct}%</span>
+      </div>
+
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No registrations yet for this event.
-        </p>
+        <div className="rounded-[20px] bg-white px-6 py-16 text-center">
+          <p className="text-xl font-bold text-brand-ink">No registrations yet</p>
+          <p className="mt-1 text-[15px] text-muted-foreground">New sign-ups appear here in real time.</p>
+        </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-card">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/60">
-              <tr className="text-left">
-                <th className="px-4 py-2 font-medium">Name</th>
-                <th className="px-4 py-2 font-medium">Email</th>
-                {eventType === "industry_visit" && (
-                  <>
-                    <th className="px-4 py-2 font-medium text-orange-700 dark:text-orange-400">
-                      NIC Number
-                    </th>
-                    <th className="px-4 py-2 font-medium text-orange-700 dark:text-orange-400">
-                      Phone
-                    </th>
-                  </>
-                )}
-                <th className="px-4 py-2 font-medium">Registered at</th>
-                <th className="px-4 py-2 font-medium">Status</th>
-                <th className="px-4 py-2 font-medium">
-                  {eventType === "industry_visit" ? "Boarded Bus" : "Attended"}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} className="border-t">
-                  <td className="px-4 py-2 align-top">
-                    {row.full_name ?? "—"}
-                  </td>
-                  <td className="px-4 py-2 align-top">
-                    <span className="text-xs text-muted-foreground">
-                      {row.email ?? "—"}
-                    </span>
-                  </td>
-                  {eventType === "industry_visit" && (
+        <div className="overflow-hidden rounded-[20px] bg-white">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-[15px]">
+              <thead className="text-left text-[13px] text-muted-foreground">
+                <tr>
+                  <th className="px-5 py-3 font-medium">Name</th>
+                  <th className="px-5 py-3 font-medium">Email</th>
+                  {isVisit && (
                     <>
-                      <td className="px-4 py-2 align-top font-mono text-xs">
-                        {row.nic_number ?? "Not Provided"}
-                      </td>
-                      <td className="px-4 py-2 align-top font-mono text-xs">
-                        {row.phone_number ?? "—"}
-                      </td>
+                      <th className="px-5 py-3 font-medium text-seat-low">NIC</th>
+                      <th className="px-5 py-3 font-medium text-seat-low">Phone</th>
                     </>
                   )}
-                  <td className="px-4 py-2 align-top">
-                    <span className="text-xs text-muted-foreground">
-                      {formatTimestamp(row.created_at)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2 align-top text-xs capitalize">
-                    {row.status}
-                  </td>
-                  <td className="px-4 py-2 align-top text-xs">
-                    <AttendanceToggle
-                      registrationId={row.id}
-                      initialAttended={row.attended}
-                    />
-                  </td>
+                  <th className="px-5 py-3 font-medium">Registered</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                  <th className="px-5 py-3 font-medium">{isVisit ? "Boarded bus" : "Attended"}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id} className="border-t border-line transition-colors hover:bg-[#FAFAFB]">
+                    <td className="px-5 py-3 font-bold text-brand-ink">{row.full_name ?? "—"}</td>
+                    <td className="px-5 py-3 text-sm text-muted-foreground">{row.email ?? "—"}</td>
+                    {isVisit && (
+                      <>
+                        <td className="tabular px-5 py-3 text-sm">{row.nic_number ?? "Not provided"}</td>
+                        <td className="tabular px-5 py-3 text-sm">{row.phone_number ?? "—"}</td>
+                      </>
+                    )}
+                    <td className="tabular whitespace-nowrap px-5 py-3 text-sm text-muted-foreground">
+                      {formatTimestamp(row.created_at)}
+                    </td>
+                    <td className="px-5 py-3 text-sm capitalize text-[#3B3F52]">{row.status}</td>
+                    <td className="px-5 py-3">
+                      <AttendanceToggle registrationId={row.id} initialAttended={row.attended} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

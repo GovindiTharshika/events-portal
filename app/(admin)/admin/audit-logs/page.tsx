@@ -37,6 +37,7 @@ function formatDateTime(iso: string | undefined) {
   if (!iso) return "-";
 
   return new Intl.DateTimeFormat("en", {
+    timeZone: "Asia/Colombo",
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -100,75 +101,72 @@ export default async function AuditLogsPage() {
   const rows = (query.data ?? []) as AuditRow[];
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">Audit Logs</h2>
-        <p className="text-sm text-muted-foreground">
-          Security activity trail for admin-side actions.
+    <>
+      <div className="enter flex flex-col gap-1.5">
+        <h1 className="text-[32px] font-extrabold tracking-[-0.04em] text-brand-ink md:text-[36px]">
+          Audit logs
+        </h1>
+        <p className="text-[15px] text-muted-foreground">
+          Every admin and scanner action, newest first. Showing the latest 100.
         </p>
       </div>
 
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No audit logs available.
-        </p>
+        <div className="rounded-[20px] bg-white px-6 py-16 text-center">
+          <p className="text-xl font-bold text-brand-ink">No activity yet</p>
+          <p className="mt-1 text-[15px] text-muted-foreground">Admin and scanner actions will appear here.</p>
+        </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-card">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/60">
-              <tr className="text-left">
-                <th className="px-4 py-2 font-medium">Time</th>
-                <th className="px-4 py-2 font-medium">Action</th>
-                <th className="px-4 py-2 font-medium">Target</th>
-                <th className="px-4 py-2 font-medium">Admin ID</th>
-                <th className="px-4 py-2 font-medium">Details</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => {
-                const parsed = parseActionDescription(row.action_description);
-
-                return (
-                  <tr
-                    key={`${row.admin_id ?? "unknown"}-${index}`}
-                    className="border-t"
-                  >
-                    <td className="px-4 py-2 align-top text-xs text-muted-foreground">
-                      {formatDateTime(row.created_at)}
-                    </td>
-                    <td className="px-4 py-2 align-top">{parsed.action}</td>
-                    <td className="px-4 py-2 align-top text-xs text-muted-foreground">
+        <ul className="overflow-hidden rounded-[20px] bg-white">
+          {rows.map((row, index) => {
+            const parsed = parseActionDescription(row.action_description);
+            return (
+              <li
+                key={`${row.admin_id ?? "unknown"}-${index}`}
+                className="flex flex-wrap items-start gap-x-5 gap-y-2 border-b border-line px-5 py-4 transition-colors last:border-b-0 hover:bg-[#FAFAFB]"
+              >
+                <span
+                  aria-hidden="true"
+                  className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: actionColor(parsed.action) }}
+                />
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <code className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-brand-ink">
+                      {parsed.action}
+                    </code>
+                    <span className="text-sm text-muted-foreground">
                       {parsed.targetType}
                       {parsed.targetId !== "-" ? ` · ${parsed.targetId}` : ""}
-                    </td>
-                    <td className="px-4 py-2 align-top text-xs text-muted-foreground">
-                      {row.admin_id ?? "-"}
-                    </td>
-                    <td className="px-4 py-2 align-top text-xs text-muted-foreground break-all">
-                      {!parsed.details ? (
-                        "-"
-                      ) : (
-                        <div className="space-y-1">
-                          {Object.entries(parsed.details).map(
-                            ([key, value]) => (
-                              <div key={key} className="grid gap-0.5">
-                                <span className="font-medium text-foreground/80">
-                                  {formatDetailKey(key)}
-                                </span>
-                                <span>{formatDetailValue(value)}</span>
-                              </div>
-                            ),
-                          )}
+                    </span>
+                  </div>
+                  {parsed.details && (
+                    <dl className="grid gap-x-6 gap-y-1 text-[13px] sm:grid-cols-2">
+                      {Object.entries(parsed.details).map(([key, value]) => (
+                        <div key={key} className="flex min-w-0 gap-2">
+                          <dt className="shrink-0 font-semibold text-[#3B3F52]">{formatDetailKey(key)}</dt>
+                          <dd className="min-w-0 break-all text-muted-foreground">{formatDetailValue(value)}</dd>
                         </div>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      ))}
+                    </dl>
+                  )}
+                  <span className="truncate text-xs text-subtle">By {row.admin_id ?? "unknown"}</span>
+                </div>
+                <span className="tabular shrink-0 text-sm text-muted-foreground">
+                  {formatDateTime(row.created_at)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       )}
-    </div>
+    </>
   );
+}
+
+function actionColor(action: string) {
+  if (/FAIL|DELETE|ERROR/.test(action)) return "#B42318";
+  if (/REJECT|DUPLICATE/.test(action)) return "#FF6600";
+  if (/SUCCESS|CHECK_IN/.test(action)) return "#15803D";
+  return "#253171";
 }

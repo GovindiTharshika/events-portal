@@ -251,42 +251,47 @@ export default function QRScanner({ eventId }: { eventId: string }) {
   }, [eventId, retryCount]);
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-2 sm:px-0">
-      {/* The Camera Viewport */}
-      <div
-        id="reader"
-        className="min-h-[260px] overflow-hidden rounded-xl bg-black shadow-sm sm:min-h-[320px] [&>div]:!w-full [&_canvas]:h-full [&_canvas]:w-full [&_video]:h-full [&_video]:w-full [&_video]:object-cover"
-      ></div>
+    <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+      {/* Camera viewport */}
+      <div className="relative overflow-hidden rounded-[24px] bg-[#0C0E1A]">
+        <div
+          id="reader"
+          className="min-h-[300px] sm:min-h-[340px] [&>div]:!w-full [&_canvas]:h-full [&_canvas]:w-full [&_video]:h-full [&_video]:w-full [&_video]:object-cover"
+        ></div>
+        {isStartingCamera && !cameraError && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-[#C9CEEA]">
+            <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-white" />
+            <span className="text-sm">Starting camera…</span>
+          </div>
+        )}
+      </div>
 
       {cameraError && (
-        <div className="flex flex-col gap-3">
-          <div className="rounded-lg bg-amber-600 p-4 text-center text-sm font-semibold text-white shadow-lg sm:text-base">
-            {cameraError}
-          </div>
+        <div className="flex animate-pop flex-col gap-3 rounded-[20px] bg-[#FDF3E2] p-4 text-[#8A4B0F]">
+          <p className="text-[15px] font-semibold">{cameraError}</p>
           <button
             type="button"
             onClick={restartCamera}
-            className="w-full rounded-lg bg-slate-800 px-4 py-2 font-medium text-white transition-colors hover:bg-slate-700 sm:w-auto"
+            className="press h-11 rounded-full bg-brand-ink px-5 text-[15px] font-bold text-white"
           >
-            Retry Camera
+            Retry camera
           </button>
         </div>
       )}
 
-      {isStartingCamera && !cameraError && (
-        <div className="rounded-lg bg-slate-100 p-3 text-center text-sm font-medium text-slate-700 sm:text-base">
-          Starting camera...
-        </div>
-      )}
-
-      {/* Success/Fail Toast Notification */}
+      {/* Scan result */}
       {scanResult && (
         <div
-          className={`rounded-lg p-4 text-center text-sm font-bold text-white shadow-lg transition-all sm:text-base ${
-            scanResult.success ? "bg-green-600" : "bg-red-600"
+          role="status"
+          aria-live="assertive"
+          className={`animate-sheet rounded-[24px] px-5 py-6 text-white ${
+            scanResult.success ? "bg-seat-ok" : "bg-destructive"
           }`}
         >
-          {scanResult.message}
+          <p className="text-[28px] font-extrabold leading-none tracking-[-0.04em]">
+            {scanResult.success ? "Checked in" : "Not checked in"}
+          </p>
+          <p className="mt-2 text-base font-semibold opacity-95">{scanResult.message}</p>
         </div>
       )}
     </div>

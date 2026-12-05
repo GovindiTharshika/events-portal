@@ -23,7 +23,7 @@ export function DeleteEventButton({ eventId, eventTitle }: { eventId: string; ev
     <button
       onClick={handleDelete}
       disabled={isPending}
-      className="ml-2 text-xs font-semibold text-red-600 hover:text-red-700 underline-offset-4 hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
+      className="text-sm font-semibold text-destructive underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
     >
       {isPending ? "Deleting..." : "Delete"}
     </button>

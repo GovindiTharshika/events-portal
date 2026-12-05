@@ -1,73 +1,84 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { QrCode, X } from "lucide-react";
 
 type Props = {
   qrDataUrl: string;
   title: string;
+  ticketCode: string;
+  when: string;
 };
 
-export function QrTicketPreview({ qrDataUrl, title }: Props) {
+export function QrTicketPreview({ qrDataUrl, title, ticketCode, when }: Props) {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   return (
     <>
       <button
         type="button"
-        className="rounded-md border bg-background p-2 w-fit"
-        onClick={(event) => {
-          // Prevent parent link navigation when opening QR modal.
-          event.preventDefault();
-          event.stopPropagation();
-          setOpen(true);
-        }}
-        aria-label={`Open larger QR ticket for ${title}`}
+        className="press inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand px-5 text-[15px] font-bold text-white"
+        onClick={() => setOpen(true)}
       >
-        <Image
-          src={qrDataUrl}
-          alt={`QR ticket for ${title}`}
-          className="h-28 w-28"
-          width={112}
-          height={112}
-        />
+        <QrCode className="h-4 w-4" aria-hidden="true" />
+        Show QR
       </button>
 
       {open && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[1px] flex items-center justify-center p-4"
+          aria-label={`QR ticket for ${title}`}
+          className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-brand-ink/50 p-4"
           onClick={() => setOpen(false)}
         >
           <div
-            className="w-full max-w-sm rounded-xl border bg-background p-4"
+            className="flex w-full max-w-[380px] animate-pop flex-col items-center gap-4 rounded-[28px] bg-white p-7 shadow-[0_30px_60px_rgba(17,19,34,.3)]"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <h3 className="text-sm font-semibold line-clamp-1">{title}</h3>
+            <div className="flex w-full items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-col gap-1">
+                <b className="line-clamp-2 text-xl tracking-[-0.03em] text-brand-ink">
+                  {title}
+                </b>
+                <span className="tabular text-sm text-muted-foreground">
+                  {when}
+                </span>
+              </div>
               <button
                 type="button"
-                className="text-xs text-muted-foreground hover:text-foreground"
+                aria-label="Close"
+                className="press flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted"
                 onClick={() => setOpen(false)}
               >
-                Close
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="rounded-lg border bg-white p-3 w-fit mx-auto">
+            <div className="rounded-[20px] bg-surface p-4">
               <Image
                 src={qrDataUrl}
-                alt={`Large QR ticket for ${title}`}
-                width={320}
-                height={320}
-                className="h-72 w-72"
+                alt={`QR ticket for ${title}`}
+                width={260}
+                height={260}
+                className="h-[240px] w-[240px] rounded-lg bg-white"
               />
             </div>
 
-            <p className="mt-3 text-xs text-muted-foreground text-center">
-              Show this enlarged QR code at check-in for faster scanning.
-            </p>
+            <b className="tabular text-lg tracking-[0.12em] text-brand-ink">
+              {ticketCode}
+            </b>
+            <span className="text-[13px] text-muted-foreground">
+              Show this at the door · turn your brightness up
+            </span>
           </div>
         </div>
       )}

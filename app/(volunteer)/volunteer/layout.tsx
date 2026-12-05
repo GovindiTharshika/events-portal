@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { BrandMark } from "@/components/brand-mark";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function VolunteerLayout({
@@ -31,19 +32,17 @@ export default async function VolunteerLayout({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      {/* A simple, distinct top navigation bar just for the scanning app */}
-      <header className="bg-orange-600 text-white p-4 shadow-md">
-        <div className="max-w-4xl mx-auto flex justify-between items-center">
-          <h1 className="font-bold text-xl">SESC Scanner Team</h1>
-          <span className="text-sm opacity-90 hidden sm:inline-block">
-            Logged in as: {user.email}
+    <div className="flex min-h-svh flex-col bg-surface">
+      <header className="sticky top-0 z-30 border-b border-line bg-white">
+        <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-between gap-4 px-4">
+          <BrandMark href="/volunteer" label="Door check-in" />
+          <span className="truncate text-[13px] text-muted-foreground">
+            {user.email}
           </span>
         </div>
       </header>
-
-      <main className="flex-1 p-4 sm:p-8">
-        <div className="max-w-4xl mx-auto">{children}</div>
+      <main className="flex-1 px-4 pb-16 pt-6 md:pt-10">
+        <div className="mx-auto w-full max-w-3xl">{children}</div>
       </main>
     </div>
   );

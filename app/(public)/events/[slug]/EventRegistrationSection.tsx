@@ -1,12 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Check, X } from "lucide-react";
 
 import { registerForEvent, updateSecurityData } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { initialsOf } from "@/components/navbar";
 
 type Props = {
   eventType: string;
@@ -14,6 +17,8 @@ type Props = {
   isLoggedIn: boolean;
   initiallyRegistered: boolean;
   hasSecurityData: boolean;
+  studentName?: string | null;
+  studentId?: string | null;
 };
 
 export function EventRegistrationSection({
@@ -22,104 +27,78 @@ export function EventRegistrationSection({
   isLoggedIn,
   initiallyRegistered,
   hasSecurityData: initiallyHasSecurityData,
+  studentName,
+  studentId,
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  // App State
   const [registered, setRegistered] = useState(initiallyRegistered);
   const [hasSecurityData, setHasSecurityData] = useState(
     initiallyHasSecurityData,
   );
   const [error, setError] = useState<string | null>(null);
 
-  // Modal State
   const [showModal, setShowModal] = useState(false);
   const [nicNumber, setNicNumber] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
 
-  // =======================================================================
-  // 1. STATE: User is NOT logged in
-  // =======================================================================
+  // 1. Not signed in
   if (!isLoggedIn) {
     return (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">
-          You need an account to register for this event.
+      <div className="flex flex-col gap-3">
+        <p className="text-[15px] text-muted-foreground">
+          Sign in with your SLIIT account to get a ticket.
         </p>
         <Button
+          size="lg"
+          className="w-full"
           onClick={() =>
-            router.push(
-              `/auth/login?redirect=/events/${encodeURIComponent(slug)}`,
-            )
+            router.push(`/auth/login?redirect=/events/${encodeURIComponent(slug)}`)
           }
         >
-          Login to register
+          Sign in to register
         </Button>
       </div>
     );
   }
 
-  // =======================================================================
-  // 2. STATE: User is ALREADY registered
-  // =======================================================================
+  // 2. Already registered
   if (registered) {
     return (
-      <div className="flex flex-col gap-3 p-4 border rounded-lg bg-muted/20">
-        <p className="text-sm text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-2">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="lucide lucide-check-circle-2"
-          >
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-            <polyline points="22 4 12 14.01 9 11.01" />
-          </svg>
-          You&apos;re registered for this event!
-        </p>
+      <div className="flex animate-pop flex-col gap-4">
+        <div className="flex items-center gap-3 rounded-2xl bg-[#E9F5EC] p-4 text-seat-ok">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white">
+            <Check className="h-5 w-5" strokeWidth={2.6} />
+          </span>
+          <span className="text-[15px] font-bold">You&apos;re registered</span>
+        </div>
         {eventType === "industry_visit" && (
-          <p className="text-xs text-orange-700/80 dark:text-orange-400/80 mb-2">
-            Make sure to bring your physical National Identity Card (NIC) with
-            you.
+          <p className="text-sm text-[#8A4B0F]">
+            Bring your physical NIC. It is checked at the company gate.
           </p>
         )}
-        <Button
-          variant="outline"
-          size="sm"
-          className="w-full sm:w-auto"
-          onClick={() => router.push("/my-events")}
-        >
-          View your digital wallet
+        <Button asChild size="lg" variant="outline" className="w-full">
+          <Link href="/my-events">View my ticket</Link>
         </Button>
       </div>
     );
   }
 
-  // =======================================================================
-  // 3. LOGIC: Registration Handlers
-  // =======================================================================
   const handleRegisterClick = () => {
     if (eventType === "industry_visit" && !hasSecurityData) {
-      setShowModal(true); // Pop the security gate!
+      setShowModal(true);
     } else {
-      onRegister(); // Normal event, register instantly
+      onRegister();
     }
   };
 
   const onRegister = () => {
     setError(null);
     startTransition(async () => {
-      // Step A: If it's a bus trip and they are missing data, save it first.
       if (eventType === "industry_visit" && !hasSecurityData) {
         if (!nicNumber.trim() || !phoneNumber.trim()) {
-          setError("NIC and Phone Number are required for this event.");
+          setError("NIC and phone number are required for this visit.");
           return;
         }
 
@@ -129,16 +108,15 @@ export function EventRegistrationSection({
             updateResult.error === "INVALID_INPUT"
               ? "Enter a valid NIC (e.g. 991234567V or 12 digits) and phone number."
               : updateResult.error === "UPDATE_FAILED"
-                ? "Failed to save security data. Please try again."
+                ? "Couldn't save your details. Please try again."
                 : (updateResult.error ?? "Authentication error."),
           );
           return;
         }
         setHasSecurityData(true);
-        setShowModal(false); // Close modal on success
+        setShowModal(false);
       }
 
-      // Step B: Actually register for the event
       const result = await registerForEvent(slug);
 
       if (result.ok) {
@@ -154,7 +132,7 @@ export function EventRegistrationSection({
           setRegistered(true);
           break;
         case "NOT_AUTHENTICATED":
-          setError("Please log in to register.");
+          setError("Please sign in to register.");
           break;
         default:
           setError("Something went wrong. Please try again.");
@@ -162,57 +140,102 @@ export function EventRegistrationSection({
     });
   };
 
-  // =======================================================================
-  // 4. STATE: Default Render (Register Button + Security Modal)
-  // =======================================================================
   return (
     <div className="flex flex-col gap-4">
-      {/* The Main Registration Button */}
-      <Button
-        onClick={handleRegisterClick}
-        disabled={isPending}
-        className="w-full sm:w-auto self-start"
-      >
-        {isPending ? "Processing Registration..." : "Register for Event"}
-      </Button>
-
-      {/* Main Error Message */}
-      {error && !showModal && (
-        <p className="text-xs text-red-500 font-medium">{error}</p>
+      {studentName && (
+        <div className="flex items-center gap-3 rounded-2xl bg-surface p-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[13px] font-bold text-brand-ink">
+            {initialsOf(studentName)}
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <b className="truncate text-[15px] text-brand-ink">{studentName}</b>
+            {studentId && (
+              <span className="tabular text-[13px] text-muted-foreground">
+                {studentId}
+              </span>
+            )}
+          </span>
+        </div>
       )}
 
-      {/* The Security Gate Modal */}
+      <Button
+        size="lg"
+        onClick={handleRegisterClick}
+        disabled={isPending}
+        className="w-full"
+      >
+        {isPending ? "Registering…" : "Register"}
+      </Button>
+      <p className="text-center text-[13px] text-muted-foreground">
+        {eventType === "industry_visit"
+          ? "Your NIC is only shared with the company for this visit."
+          : "Your QR ticket appears in My tickets right away."}
+      </p>
+
+      {error && !showModal && (
+        <p role="alert" className="rounded-xl bg-[#FDECEC] px-3.5 py-2.5 text-sm font-medium text-destructive">
+          {error}
+        </p>
+      )}
+
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-xl bg-background p-6 shadow-xl border relative">
-            <div className="mb-5">
-              <h2 className="text-xl font-bold text-orange-600 dark:text-orange-500">
-                Security Verification Required
-              </h2>
-              <p className="text-sm text-muted-foreground mt-2">
-                For access to the corporate premises during this industry visit,
-                you must provide your National Identity Card (NIC) and phone
-                number before registering.
-              </p>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="security-title"
+          className="fixed inset-0 z-50 flex animate-fade-in items-end justify-center bg-brand-ink/45 sm:items-center sm:p-4"
+          onClick={() => !isPending && setShowModal(false)}
+        >
+          <div
+            className="w-full max-w-md animate-sheet rounded-t-[28px] bg-white p-6 pb-8 sm:animate-pop sm:rounded-[28px] sm:pb-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-input sm:hidden" />
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div className="flex flex-col gap-1.5">
+                <h2
+                  id="security-title"
+                  className="text-[22px] font-extrabold tracking-[-0.03em] text-brand-ink"
+                >
+                  Gate pass details
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  The company needs your NIC and phone number to let you in.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close"
+                className="press flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted"
+                onClick={() => {
+                  setShowModal(false);
+                  setError(null);
+                }}
+                disabled={isPending}
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
 
             <div className="flex flex-col gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="nic">NIC Number</Label>
+                <Label htmlFor="nic">NIC number</Label>
                 <Input
                   id="nic"
-                  placeholder="e.g. 199912345678 or 991234567V"
+                  placeholder="199912345678 or 991234567V"
                   value={nicNumber}
                   onChange={(e) => setNicNumber(e.target.value)}
                   disabled={isPending}
+                  autoComplete="off"
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="phone">Phone Number</Label>
+                <Label htmlFor="phone">Phone</Label>
                 <Input
                   id="phone"
                   type="tel"
-                  placeholder="e.g. 071 234 5678"
+                  inputMode="tel"
+                  placeholder="071 234 5678"
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   disabled={isPending}
@@ -220,30 +243,20 @@ export function EventRegistrationSection({
               </div>
             </div>
 
-            {/* Modal Error Message */}
             {error && (
-              <p className="mt-4 text-xs text-red-500 font-medium">{error}</p>
+              <p role="alert" className="mt-4 rounded-xl bg-[#FDECEC] px-3.5 py-2.5 text-sm font-medium text-destructive">
+                {error}
+              </p>
             )}
 
-            <div className="mt-6 flex justify-end gap-3">
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setShowModal(false);
-                  setError(null);
-                }}
-                disabled={isPending}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={onRegister}
-                disabled={isPending}
-                className="bg-orange-600 hover:bg-orange-700 text-white"
-              >
-                {isPending ? "Validating..." : "Verify & Register"}
-              </Button>
-            </div>
+            <Button
+              size="lg"
+              onClick={onRegister}
+              disabled={isPending}
+              className="mt-6 w-full"
+            >
+              {isPending ? "Saving…" : "Confirm registration"}
+            </Button>
           </div>
         </div>
       )}

@@ -1,13 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
@@ -226,75 +219,121 @@ export function CompleteProfileForm({
     }
   };
 
-  if (isFetching) {
-    return (
-      <div className={cn("flex flex-col gap-6", className)} {...props}>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl">Complete Your Profile</CardTitle>
-            <CardDescription>Loading your account details...</CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
-    );
-  }
+  const years = [
+    { value: "1st", label: "1" },
+    { value: "2nd", label: "2" },
+    { value: "3rd", label: "3" },
+    { value: "4th", label: "4" },
+  ];
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">Complete Your Profile</CardTitle>
-          <CardDescription>
-            Welcome, {displayName}. Enter your SLIIT Student ID to continue.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit}>
-            <div className="flex flex-col gap-6">
-              <div className="grid gap-2">
-                <Label htmlFor="student-id">Student ID</Label>
-                <Input
-                  id="student-id"
-                  placeholder="IT22XXXXXX"
-                  required
-                  value={studentId}
-                  onChange={(e) => setStudentId(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="phone-number">Phone Number (Optional)</Label>
-                <Input
-                  id="phone-number"
-                  placeholder="07XXXXXXXX"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="academic-year">Academic Year (Optional)</Label>
-                <select
-                  id="academic-year"
-                  title="Academic Year"
-                  aria-label="Academic Year"
-                  className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                  value={academicYear}
-                  onChange={(e) => setAcademicYear(e.target.value)}
-                >
-                  <option value="">Select year</option>
-                  <option value="1st">1st Year</option>
-                  <option value="2nd">2nd Year</option>
-                  <option value="3rd">3rd Year</option>
-                  <option value="4th">4th Year</option>
-                </select>
-              </div>
-              {error && <p className="text-sm text-red-500">{error}</p>}
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Saving..." : "Save and Continue"}
-              </Button>
+    <div
+      className={cn(
+        "w-full animate-pop rounded-[28px] bg-white p-7 shadow-[0_8px_32px_-16px_rgba(17,19,34,.15)] md:p-9",
+        className,
+      )}
+      {...props}
+    >
+      <div className="mb-6 flex gap-1.5" aria-hidden="true">
+        <span className="h-1 flex-1 rounded-full bg-seat-ok" />
+        <span className="h-1 flex-1 overflow-hidden rounded-full bg-line">
+          <span className="block h-1 animate-grow bg-brand" />
+        </span>
+      </div>
+
+      <h1 className="text-[30px] font-extrabold leading-tight tracking-[-0.04em] text-brand-ink md:text-[34px]">
+        Your details
+      </h1>
+      <p className="mt-1.5 text-[15px] text-muted-foreground">
+        {isFetching
+          ? "Loading your account…"
+          : `Welcome, ${displayName}. Add your student ID to continue.`}
+      </p>
+
+      {isFetching ? (
+        <div className="mt-6 flex flex-col gap-4" aria-busy="true">
+          <div className="skeleton h-12 rounded-xl" />
+          <div className="skeleton h-12 rounded-xl" />
+          <div className="skeleton h-12 rounded-full" />
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5">
+          <div className="grid gap-2">
+            <Label htmlFor="student-id">Student ID</Label>
+            <Input
+              id="student-id"
+              placeholder="IT22XXXXXX"
+              required
+              autoCapitalize="characters"
+              className="tabular uppercase placeholder:normal-case"
+              value={studentId}
+              onChange={(e) => setStudentId(e.target.value)}
+            />
+          </div>
+
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 text-sm font-semibold">
+              Academic year{" "}
+              <span className="font-normal text-subtle">optional</span>
+            </legend>
+            <div className="grid grid-cols-4 gap-2">
+              {years.map((y) => {
+                const active = academicYear === y.value;
+                return (
+                  <label
+                    key={y.value}
+                    className={cn(
+                      "press flex h-12 cursor-pointer items-center justify-center rounded-xl border text-[15px] font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                      active
+                        ? "border-2 border-brand bg-brand-tint text-brand"
+                        : "border-input text-brand-ink hover:border-brand-ink",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="academic-year"
+                      value={y.value}
+                      checked={active}
+                      onChange={() => setAcademicYear(y.value)}
+                      onClick={() => active && setAcademicYear("")}
+                      className="sr-only"
+                    />
+                    Year {y.label}
+                  </label>
+                );
+              })}
             </div>
-          </form>
-        </CardContent>
-      </Card>
+          </fieldset>
+
+          <div className="grid gap-2">
+            <Label htmlFor="phone-number">
+              Phone <span className="font-normal text-subtle">optional</span>
+            </Label>
+            <Input
+              id="phone-number"
+              type="tel"
+              inputMode="tel"
+              placeholder="07XXXXXXXX"
+              className="tabular"
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+            />
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl bg-[#FDECEC] px-3.5 py-2.5 text-sm font-medium text-destructive"
+            >
+              {error}
+            </p>
+          )}
+
+          <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
+            {isLoading ? "Saving…" : "Continue"}
+          </Button>
+        </form>
+      )}
     </div>
   );
 }

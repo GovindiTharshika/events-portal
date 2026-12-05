@@ -1,7 +1,7 @@
-import { ReactNode } from "react";
+import { ReactNode, Suspense } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import Link from "next/link";
+import { AdminNav } from "@/components/admin-nav";
 import { redirect } from "next/navigation";
 
 type Props = {
@@ -45,40 +45,15 @@ export default async function AdminLayout({ children }: Props) {
   }
 
   return (
-    <main className="min-h-screen w-full flex justify-center">
-      <div className="w-full max-w-5xl px-5 py-8 flex flex-col gap-6">
-        <header className="flex items-center justify-between gap-4 border-b pb-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">
-              SESC Events · Admin
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Manage events, registrations, and attendance.
-            </p>
-          </div>
-          <nav className="flex items-center gap-4 text-sm">
-            <Link
-              href="/admin/audit-logs"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Audit Logs
-            </Link>
-            <Link
-              href="/admin/events"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Events
-            </Link>
-            <Link
-              href="/events"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Back to site
-            </Link>
-          </nav>
-        </header>
-        {children}
-      </div>
-    </main>
+    <div className="flex min-h-svh flex-col bg-surface md:flex-row">
+      <Suspense fallback={<div className="h-[116px] border-b border-line bg-white md:h-svh md:w-[240px] md:border-b-0 md:border-r" />}>
+        <AdminNav email={user.email ?? ""} />
+      </Suspense>
+      <main className="min-w-0 flex-1 px-4 pb-16 pt-6 md:px-10 md:pt-9">
+        <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-6">
+          {children}
+        </div>
+      </main>
+    </div>
   );
 }

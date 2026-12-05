@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { timeOf } from "@/lib/event-display";
 
 type VolunteerEventRow = {
   id: string;
@@ -42,44 +43,56 @@ export default async function VolunteerDashboard() {
   const rows = (events ?? []) as VolunteerEventRow[];
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-gray-900">
-          Select Event to Scan
-        </h2>
-        <p className="text-sm text-gray-500 mt-1">
-          Choose the event you are assigned to. Ensure your camera permissions
-          are enabled.
+    <div className="flex flex-col gap-5">
+      <div className="enter flex flex-col gap-1.5">
+        <h1 className="text-[32px] font-extrabold leading-none tracking-[-0.045em] text-brand-ink md:text-[36px]">
+          Choose event
+        </h1>
+        <p className="text-[15px] text-muted-foreground">
+          Today&apos;s onsite events. Allow the camera when your phone asks.
         </p>
       </div>
 
-      <div className="grid gap-4">
-        {rows.map((event) => (
-          <div
+      <div className="flex flex-col gap-3">
+        {rows.map((event, i) => (
+          <Link
             key={event.id}
-            className="bg-white p-6 rounded-xl border shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
+            href={`/volunteer/events/${event.id}/scan`}
+            className={`card-lift enter flex items-center gap-4 rounded-[20px] p-4 md:p-5 ${
+              i === 0 ? "bg-brand text-white" : "border border-line bg-white text-brand-ink"
+            }`}
+            style={{ "--d": `${80 + i * 70}ms` } as React.CSSProperties}
           >
-            <div>
-              <h3 className="font-semibold text-lg text-gray-900">
-                {event.title}
-              </h3>
-              <p className="text-sm text-gray-500">
-                {new Date(event.start_at).toLocaleDateString()}
-              </p>
-            </div>
-
-            <Link
-              href={`/volunteer/events/${event.id}/scan`}
-              className="w-full sm:w-auto bg-orange-600 text-white px-6 py-3 rounded-lg font-medium text-center hover:bg-orange-700 transition"
+            <span
+              className={`tabular flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-[14px] leading-tight ${
+                i === 0 ? "bg-white text-brand-ink" : "bg-muted"
+              }`}
             >
-              Open Scanner
-            </Link>
-          </div>
+              <b className="text-lg">{timeOf(event.start_at).replace(/ (am|pm)$/, "")}</b>
+              <span className="text-[11px] font-semibold uppercase">{timeOf(event.start_at).slice(-2)}</span>
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              {i === 0 && (
+                <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#C9CEEA]">
+                  <span className="h-2 w-2 animate-pulse-live rounded-full bg-brand-orange" /> Next up
+                </span>
+              )}
+              <span className="truncate text-lg font-extrabold tracking-[-0.03em]">{event.title}</span>
+            </span>
+            <span
+              className={`press shrink-0 rounded-full px-4 py-2.5 text-sm font-bold ${
+                i === 0 ? "bg-white text-brand" : "bg-brand text-white"
+              }`}
+            >
+              Scan
+            </span>
+          </Link>
         ))}
 
         {rows.length === 0 && (
-          <div className="text-center p-8 bg-white rounded-xl border text-gray-500">
-            No onsite events are scheduled for today.
+          <div className="rounded-[20px] bg-white px-6 py-14 text-center">
+            <p className="text-lg font-bold text-brand-ink">No onsite events today</p>
+            <p className="mt-1 text-[15px] text-muted-foreground">Events show up here on the day they run.</p>
           </div>
         )}
       </div>
