@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone — Events</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff}
+a{color:inherit;text-decoration:none}
+.n{font-variant-numeric:tabular-nums}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.96)}}@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes grow{from{transform:scaleX(0)}}@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,102,0,.55)}100%{box-shadow:0 0 0 9px rgba(255,102,0,0)}}
+@keyframes shimmer{from{background-position:-500px 0}to{background-position:500px 0}}@keyframes sweep{0%,100%{top:14px}50%{top:226px}}@keyframes draw{from{stroke-dashoffset:32}}
+.a{animation:up .55s cubic-bezier(.2,.7,.2,1) both}.fade{animation:fade .25s ease both}.pop{animation:pop .32s cubic-bezier(.2,.8,.2,1) both}.sheet{animation:sheet .42s cubic-bezier(.2,.8,.2,1) both}
+.bar{transform-origin:left;animation:grow 1s cubic-bezier(.2,.7,.2,1) .25s both}.live{animation:pulse 1.6s ease-out infinite}
+.card{transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s}.card:hover{transform:translateY(-3px);box-shadow:0 16px 32px -18px rgba(17,19,34,.28)}
+.cv{transition:transform .5s cubic-bezier(.2,.7,.2,1)}.card:hover .cv{transform:scale(1.04)}
+.btn{transition:transform .12s,filter .2s,background-color .2s}.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}
+.chip{transition:background-color .2s,color .2s,border-color .2s}.row{transition:background-color .15s}@media (max-width:640px){.dnav{display:none!important}.mob{flex-basis:100%!important;border-left:0!important}}.hs{overflow-x:auto;scrollbar-width:none}.hs::-webkit-scrollbar{display:none}.row:hover{background:#F8F8FA}
+.sk{background:linear-gradient(90deg,#ECEDF1 0,#F6F7F9 50%,#ECEDF1 100%);background-size:1000px 100%;animation:shimmer 1.4s linear infinite}
+.sweep{animation:sweep 2.4s ease-in-out infinite}.check path{stroke-dasharray:32;animation:draw .5s .2s both}
+input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,select:focus,textarea:focus{outline:none;border-color:#253171;box-shadow:0 0 0 4px #E3E6F4}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:2460px;box-sizing:border-box;position:relative;overflow:hidden;background:#fff;font-family:Inter,system-ui,sans-serif;color:#111322;letter-spacing:-.011em">
+<header style="height:60px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid #ECEDF1;flex:none">
+<a href="MobileHome.dc.html" style="display:flex;align-items:center;gap:10px"><span style="width:32px;height:32px;border-radius:8px;background:#253171;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;letter-spacing:0;flex:none">SE</span><span style="font-size:17px;font-weight:700">SESC Events</span></a>
+<span style="width:36px;height:36px;border-radius:50%;background:#F3F4F7;color:#111322;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;letter-spacing:0;flex:none">NP</span>
+</header>
+<section style="padding:24px 16px 12px;display:flex;flex-direction:column;gap:16px">
+<div class="a" style="display:flex;justify-content:space-between;align-items:baseline"><h1 style="margin:0;font-size:40px;line-height:1;font-weight:800;letter-spacing:-.045em">Events</h1><span class="n" style="font-size:14px;color:#5A5F73">{{count}} upcoming</span></div>
+<label class="a" style="animation-delay:60ms;position:relative;display:block"><span style="position:absolute;left:16px;top:15px;color:#8A8FA3"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><input aria-label="Search events" value="{{q}}" onChange="{{onSearch}}" placeholder="Search events" style="width:100%;box-sizing:border-box;height:50px;padding:0 16px 0 46px;border:1px solid transparent;border-radius:999px;background:#F3F4F7;font:inherit;font-size:16px"></label>
+<div role="group" aria-label="Filter" class="a hs" style="animation-delay:120ms;display:flex;gap:8px;margin-right:-16px;padding-right:16px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="4"><button class="chip" onClick="{{c.pick}}" style="flex:none;height:44px;padding:0 16px;border-radius:999px;border:1px solid {{c.line}};background:{{c.bg}};color:{{c.fg}};font:inherit;font-size:14px;font-weight:600">{{c.label}}</button></sc-for>
+</div>
+</section>
+<div style="padding:8px 16px 120px;display:flex;flex-direction:column;gap:28px">
+<sc-for list="{{shown}}" as="e" hint-placeholder-count="5">
+<a href="MobileEventDetail.dc.html" class="card a" style="animation-delay:{{e.delay}};display:flex;flex-direction:column;gap:12px">
+<div style="position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:{{e.bg}};color:{{e.fg}}">
+<div class="cv" style="position:absolute;inset:0;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;transform-origin:left bottom"><span style="font-size:26px;line-height:1.02;font-weight:800;letter-spacing:-.04em;white-space:pre-line">{{e.cover}}</span></div>
+<span class="n" style="position:absolute;left:12px;top:12px;background:#fff;color:#111322;border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;line-height:1.05"><b style="font-size:18px;font-weight:800">{{e.day}}</b><span style="font-size:11px;font-weight:600;color:#5A5F73">{{e.monU}}</span></span>
+<sc-if value="{{e.reg}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:12px;top:12px;font-size:12px;font-weight:700;background:#fff;color:#15803D;border-radius:999px;padding:6px 10px">Registered</span></sc-if>
+<sc-if value="{{e.full}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:12px;top:12px;font-size:12px;font-weight:700;background:#111322;color:#fff;border-radius:999px;padding:6px 10px">Full</span></sc-if>
+</div>
+<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;font-weight:600;color:#8A8FA3">{{e.catLabel}}</span><span style="font-size:17px;font-weight:700;letter-spacing:-.02em">{{e.title}}</span><span class="n" style="font-size:14px;color:#5A5F73">{{e.wd}} · {{e.time}}</span><span style="font-size:14px;color:#5A5F73">{{e.venue}}</span><span class="n" style="font-size:13px;font-weight:600;color:{{e.seatInk}}">{{e.seats}}</span></div>
+</a>
+</sc-for>
+</div>
+<nav aria-label="Main" style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ECEDF1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px 0 20px"><a href="MobileHome.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;font-size:12px;font-weight:500;color:#5A5F73"><span style="width:56px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:transparent"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></span>Home</a><a href="MobileEvents.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;font-size:12px;font-weight:700;color:#253171"><span style="width:56px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:#E9EBF6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span>Events</a><a href="MobileMyEvents.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;font-size:12px;font-weight:500;color:#5A5F73"><span style="width:56px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:transparent"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/></svg></span>Tickets</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2460}}'>
+class Component extends DCLogic {
+constructor(p){ super(p); this.state = { f:'all', q:'' }; }
+  renderVals() {
+    const CAT = {
+ workshop:{label:'Workshop',ink:'#253171',tint:'#EEF0F8',icon:'M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14'},
+ online:{label:'Online session',ink:'#0F766E',tint:'#E7F4F2',icon:'M3 5h18v11H3zM8 20h8M12 16v4'},
+ visit:{label:'Industry visit',ink:'#B45309',tint:'#FDF3E2',icon:'M4 21V8l8-5 8 5v13M9 21v-5h6v5M8 11h2M14 11h2'},
+ hack:{label:'Hackathon',ink:'#BE185D',tint:'#FCEAF1',icon:'M13 3L5 14h6l-1 7 8-11h-6z'},
+ career:{label:'Career',ink:'#15803D',tint:'#E9F5EC',icon:'M4 8h16v11H4zM9 8V5h6v3M4 13h16'}
+};
+const EV = [
+ {id:1,title:'Intro to Cloud Native',cat:'online',wd:'Tue',day:'08',mon:'Dec',time:'7.00 – 8.30 pm',venue:'Online · Google Meet',taken:112,cap:200,reg:true,desc:'Containers, Kubernetes and how teams ship to the cloud, from zero.'},
+ {id:2,title:'Git & GitHub for Teams',cat:'workshop',wd:'Thu',day:'10',mon:'Dec',time:'6.30 – 8.30 pm',venue:'G-1302, Main Building',taken:38,cap:60,reg:true,desc:'Branching, pull requests and code review the way real teams work. Bring a laptop.'},
+ {id:3,title:'Industry Visit — [Company]',cat:'visit',wd:'Fri',day:'11',mon:'Dec',time:'8.00 am – 1.00 pm',venue:'[Company office], Colombo',taken:34,cap:40,reg:false,desc:'A morning with a live engineering team. NIC needed for the gate pass.'},
+ {id:4,title:'Hackathon Kickoff',cat:'hack',wd:'Sat',day:'12',mon:'Dec',time:'9.00 am – 12.00 pm',venue:'Main Auditorium',taken:146,cap:250,reg:false,desc:'Meet mentors, form teams of four and get the problem statements.'},
+ {id:5,title:'System Design 101',cat:'online',wd:'Wed',day:'16',mon:'Dec',time:'7.30 – 9.00 pm',venue:'Online · Google Meet',taken:54,cap:300,reg:false,desc:'Load balancers, caches and queues through one campus app.'},
+ {id:6,title:'Resume & LinkedIn Clinic',cat:'career',wd:'Fri',day:'18',mon:'Dec',time:'2.00 – 4.00 pm',venue:'A-405, New Building',taken:45,cap:45,reg:false,desc:'One-to-one reviews with seniors who landed internships.'},
+ {id:7,title:'UI/UX Design Sprint',cat:'workshop',wd:'Sat',day:'09',mon:'Jan',time:'10.00 am – 3.00 pm',venue:'Lab 4, Main Building',taken:12,cap:80,reg:false,desc:'Research, wireframe and prototype a campus app in a day.'},
+ {id:8,title:'Open Source Night',cat:'online',wd:'Thu',day:'14',mon:'Jan',time:'7.00 – 9.00 pm',venue:'Online · Discord',taken:31,cap:150,reg:false,desc:'Pick a beginner issue and open your first pull request.'}
+];
+const COVER = { 1:['#DCEBFB','#173B66','Intro to\nCloud Native','Online'], 2:['#253171','#FFFFFF','Git & GitHub\nfor Teams','G-1302'], 3:['#F6E7CF','#7A4A0B','Industry\nVisit','Colombo'],
+ 4:['#1E2130','#FFFFFF','Hackathon\nKickoff','Auditorium'], 5:['#DDF1E6','#14532D','System\nDesign 101','Online'], 6:['#F8E1E7','#8A1C3B','Resume &\nLinkedIn Clinic','A-405'],
+ 7:['#253171','#FFFFFF','UI/UX\nDesign Sprint','Lab 4'], 8:['#F6E7CF','#7A4A0B','Open Source\nNight','Online'] };
+const enrich = (e, i) => { const c = CAT[e.cat], full = e.taken >= e.cap, left = e.cap - e.taken, cv = COVER[e.id], t = e.time.split(' – ');
+ return { ...e, catLabel:c.label, ink:c.ink, tint:c.tint, icon:c.icon, full, left, pct: Math.round(e.taken/e.cap*100) + '%',
+  seats: full ? 'Full' : left + ' seats left', seatInk: full ? '#B42318' : (left <= 10 ? '#B45309' : '#15803D'), barColor: full ? '#B42318' : c.ink,
+  delay: (i*70) + 'ms', date: e.wd + ', ' + e.day + ' ' + e.mon, cap2: e.taken + ' / ' + e.cap,
+  bg: cv[0], fg: cv[1], cover: cv[2], place: cv[3], monU: e.mon.toUpperCase(), start: /am|pm/.test(t[0]) ? t[0] : t[0] + ' ' + t[1].slice(-2) }; };
+    const opts = [['all','All'],['workshop','Workshops'],['online','Online'],['visit','Industry visits'],['hack','Hackathons']];
+    const chips = opts.map(([id,label]) => { const on=this.state.f===id; return { label, pick:()=>this.setState({f:id}), bg:on?'#111322':'#fff', fg:on?'#fff':'#111322', line:on?'#111322':'#DADCE3' }; });
+    const q = this.state.q.toLowerCase();
+    const shown = EV.map(enrich).filter(e => (this.state.f==='all'||e.cat===this.state.f) && e.title.toLowerCase().includes(q)).slice(0,6).map((e,i)=>({...e, delay:(160+i*70)+'ms'}));
+    return { chips, shown, count: EV.length, q:this.state.q, onSearch:(e)=>this.setState({q:e.target.value}) };
+  }
+}
+</script>
+</body>
+</html>

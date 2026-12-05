@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone — Ticket</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff}
+a{color:inherit;text-decoration:none}
+.n{font-variant-numeric:tabular-nums}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.96)}}@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes grow{from{transform:scaleX(0)}}@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,102,0,.55)}100%{box-shadow:0 0 0 9px rgba(255,102,0,0)}}
+@keyframes shimmer{from{background-position:-500px 0}to{background-position:500px 0}}@keyframes sweep{0%,100%{top:14px}50%{top:226px}}@keyframes draw{from{stroke-dashoffset:32}}
+.a{animation:up .55s cubic-bezier(.2,.7,.2,1) both}.fade{animation:fade .25s ease both}.pop{animation:pop .32s cubic-bezier(.2,.8,.2,1) both}.sheet{animation:sheet .42s cubic-bezier(.2,.8,.2,1) both}
+.bar{transform-origin:left;animation:grow 1s cubic-bezier(.2,.7,.2,1) .25s both}.live{animation:pulse 1.6s ease-out infinite}
+.card{transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s}.card:hover{transform:translateY(-3px);box-shadow:0 16px 32px -18px rgba(17,19,34,.28)}
+.cv{transition:transform .5s cubic-bezier(.2,.7,.2,1)}.card:hover .cv{transform:scale(1.04)}
+.btn{transition:transform .12s,filter .2s,background-color .2s}.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}
+.chip{transition:background-color .2s,color .2s,border-color .2s}.row{transition:background-color .15s}@media (max-width:640px){.dnav{display:none!important}.mob{flex-basis:100%!important;border-left:0!important}}.hs{overflow-x:auto;scrollbar-width:none}.hs::-webkit-scrollbar{display:none}.row:hover{background:#F8F8FA}
+.sk{background:linear-gradient(90deg,#ECEDF1 0,#F6F7F9 50%,#ECEDF1 100%);background-size:1000px 100%;animation:shimmer 1.4s linear infinite}
+.sweep{animation:sweep 2.4s ease-in-out infinite}.check path{stroke-dasharray:32;animation:draw .5s .2s both}
+input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,select:focus,textarea:focus{outline:none;border-color:#253171;box-shadow:0 0 0 4px #E3E6F4}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#253171;display:flex;flex-direction:column;padding:16px 16px 28px;gap:18px;font-family:Inter,system-ui,sans-serif;color:#111322;letter-spacing:-.011em">
+<div style="display:flex;justify-content:space-between;align-items:center"><a href="MobileMyEvents.dc.html" aria-label="Back" class="btn" style="width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px">←</a><span style="font-size:14px;font-weight:600;color:#C9CEEA">Ticket 2 of 2</span><span style="width:44px"></span></div>
+<div class="pop" style="background:#fff;border-radius:28px;display:flex;flex-direction:column;overflow:hidden">
+<div style="padding:22px 22px 18px;display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;font-weight:700;color:#15803D">Registered · Workshop</span><b style="font-size:24px;letter-spacing:-.035em;line-height:1.08">Git &amp; GitHub for Teams</b>
+<div class="n" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;font-size:13px"><div><span style="color:#5A5F73">Date</span><br><b>Thu 10 Dec</b></div><div><span style="color:#5A5F73">Time</span><br><b>6.30 pm</b></div><div><span style="color:#5A5F73">Room</span><br><b>G-1302</b></div></div></div>
+<div style="position:relative;border-top:2px dashed #ECEDF1;margin:0 22px"><span style="position:absolute;left:-34px;top:-12px;width:24px;height:24px;border-radius:50%;background:#253171"></span><span style="position:absolute;right:-34px;top:-12px;width:24px;height:24px;border-radius:50%;background:#253171"></span></div>
+<div style="padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px">
+<div style="position:relative;width:210px;height:210px"><sc-for list="{{qr}}" as="c" hint-placeholder-count="40"><span style="position:absolute;left:{{c.x}};top:{{c.y}};width:10px;height:10px;background:#111322;border-radius:2px"></span></sc-for></div>
+<b class="n" style="font-size:18px;letter-spacing:.12em">7K2-QX9</b>
+<span class="n" style="font-size:13px;color:#5A5F73">Nimesha Perera · IT22104512</span>
+</div>
+</div>
+<div class="a" style="animation-delay:200ms;margin-top:auto;display:flex;gap:10px">
+<button class="btn" style="flex:1;height:52px;border-radius:999px;border:0;background:#fff;color:#253171;font:inherit;font-size:15px;font-weight:700">Add to calendar</button>
+<button class="btn" style="flex:1;height:52px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:inherit;font-size:15px;font-weight:700">Cancel</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals(){ const qr=[]; let s=7; const f=(x,y,ox,oy)=>{const a=x-ox,b=y-oy; if(a<0||b<0||a>6||b>6) return null; return a===0||b===0||a===6||b===6||(a>=2&&a<=4&&b>=2&&b<=4);};
+    for(let y=0;y<21;y++) for(let x=0;x<21;x++){ let v=f(x,y,0,0); if(v===null) v=f(x,y,14,0); if(v===null) v=f(x,y,0,14); s=(s*9301+49297)%233280;
+      const on=v!==null?v:((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12))?false:s/233280>0.52; if(on) qr.push({x:x*10+'px',y:y*10+'px'}); }
+    return { qr }; }
+}
+</script>
+</body>
+</html>
