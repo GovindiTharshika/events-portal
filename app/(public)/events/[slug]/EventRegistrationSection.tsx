@@ -174,7 +174,7 @@ export function EventRegistrationSection({
       <p className="text-center text-[13px] text-muted-foreground">
         {eventType === "industry_visit"
           ? "Your NIC is only shared with the company for this visit."
-          : "Your QR ticket appears in My tickets right away."}
+          : "Your QR ticket appears in My Events right away."}
       </p>
 
       {error && !showModal && (

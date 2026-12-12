@@ -202,7 +202,7 @@ export default async function EventDetailPage(props: PageProps) {
               ) : isVisit ? (
                 "Bring your physical NIC: it is checked at the company gate. Seats on the bus are limited to registered students."
               ) : (
-                "Show the QR code from My tickets at the door. Please arrive a few minutes early."
+                "Show the QR code from My Events at the door. Please arrive a few minutes early."
               )}
             </div>
           </section>

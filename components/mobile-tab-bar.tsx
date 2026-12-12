@@ -17,7 +17,7 @@ const tabs = [
   },
   {
     href: "/my-events",
-    label: "Tickets",
+    label: "My Events",
     icon: Ticket,
     match: (p: string) => p.startsWith("/my-events"),
   },

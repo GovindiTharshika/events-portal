@@ -33,7 +33,7 @@ function calendarUrl(event: EventSummary) {
     text: event.title,
     dates: `${stamp(event.start_at)}/${stamp(end)}`,
     location: placeOf(event),
-    details: "SESC event · ticket in My tickets",
+    details: "SESC event · ticket in My Events",
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
@@ -50,7 +50,7 @@ export default async function MyEventsPage() {
       <main className="flex flex-1 flex-col">
         <div className="mx-auto flex w-full max-w-[640px] flex-col items-start gap-4 px-4 pb-20 pt-14 md:px-6">
           <h1 className="text-[44px] font-extrabold leading-none tracking-tightest text-brand-ink">
-            My tickets
+            My Events
           </h1>
           <p className="text-[17px] text-muted-foreground">
             Sign in with your SLIIT account to see the events you&apos;ve
@@ -111,7 +111,7 @@ export default async function MyEventsPage() {
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 pb-20 pt-8 md:px-6 md:pt-14">
         <header className="enter flex flex-col gap-3.5">
           <h1 className="text-[44px] font-extrabold leading-none tracking-tightest text-brand-ink md:text-[60px]">
-            My tickets
+            My Events
           </h1>
           <p className="tabular text-[15px] text-muted-foreground">
             <b className="text-brand-ink">{upcoming.length}</b> upcoming ·{" "}

@@ -105,7 +105,7 @@ export function Navbar() {
     { href: "/events", label: "Events", active: pathname?.startsWith("/events") },
     {
       href: "/my-events",
-      label: "My tickets",
+      label: "My Events",
       active: pathname?.startsWith("/my-events"),
     },
   ];
@@ -168,7 +168,7 @@ export function Navbar() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">
-                  <Link href="/my-events">My tickets</Link>
+                  <Link href="/my-events">My Events</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">
                   <Link href="/settings">Account settings</Link>

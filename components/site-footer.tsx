@@ -17,7 +17,7 @@ export function SiteFooter() {
           Events
         </Link>
         <Link href="/my-events" className="hover:text-brand-ink">
-          My tickets
+          My Events
         </Link>
         <span className="ml-auto">Faculty of Computing, SLIIT</span>
       </div>
