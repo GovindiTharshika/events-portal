@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/auth/require-role";
 import {
   type EventType,
   coverColors,
@@ -32,17 +32,24 @@ const statusStyle: Record<EventQueryRow["status"], string> = {
 };
 
 export default async function AdminEventsPage() {
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
 
-  const { data, error } = await supabase
-    .from("events")
-    .select(
-      "id, slug, title, type, start_at, status, capacity, color_code, event_registrations ( id, status )",
-    )
-    .order("start_at", { ascending: false });
+  const [{ data, error }, { count: userCount, error: userCountError }] =
+    await Promise.all([
+      supabase
+        .from("events")
+        .select(
+          "id, slug, title, type, start_at, status, capacity, color_code, event_registrations ( id, status )",
+        )
+        .order("start_at", { ascending: false }),
+      supabase.from("profiles").select("*", { count: "exact", head: true }),
+    ]);
 
   if (error) {
     console.error("Error loading events for admin", error);
+  }
+  if (userCountError) {
+    console.error("Error loading user count for admin", userCountError);
   }
 
   const rows = ((data ?? []) as EventQueryRow[]).map((event) => ({
@@ -66,6 +73,10 @@ export default async function AdminEventsPage() {
     { label: "Drafts", value: String(drafts) },
     { label: "Registrations", value: String(totalRegs) },
     {
+      label: "Registered users",
+      value: userCountError || userCount === null ? "—" : String(userCount),
+    },
+    {
       label: "Next event",
       value: next ? `${shortDate(next.start_at)}, ${timeOf(next.start_at)}` : "—",
       small: true,
@@ -86,7 +97,7 @@ export default async function AdminEventsPage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {stats.map((s, i) => (
           <div
             key={s.label}

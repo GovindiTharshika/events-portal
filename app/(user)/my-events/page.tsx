@@ -15,6 +15,7 @@ import {
   typeLabel,
 } from "@/lib/event-display";
 import { QrTicketPreview } from "./QrTicketPreview";
+import { CancelRegistrationButton } from "./CancelRegistrationButton";
 
 type Row = {
   id: string;
@@ -225,6 +226,10 @@ export default async function MyEventsPage() {
                           <CalendarPlus className="h-4 w-4" aria-hidden="true" />
                           Add to calendar
                         </a>
+                        <CancelRegistrationButton
+                          registrationId={row.id}
+                          eventTitle={event.title}
+                        />
                       </div>
                     </li>
                   );

@@ -110,6 +110,8 @@ export function Navbar() {
     },
   ];
 
+  if (pathname === "/kiosk") return null;
+
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75">
       <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center gap-7 px-4 md:h-[68px] md:px-6">
@@ -167,6 +169,9 @@ export function Navbar() {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">
                   <Link href="/my-events">My tickets</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">
+                  <Link href="/settings">Account settings</Link>
                 </DropdownMenuItem>
                 {session.isAdmin && (
                   <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">

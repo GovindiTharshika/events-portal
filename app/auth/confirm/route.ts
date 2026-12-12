@@ -28,15 +28,18 @@ export async function GET(request: NextRequest) {
           typeof user.user_metadata?.full_name === "string"
             ? user.user_metadata.full_name.trim()
             : null;
+        const { data: existing } = await supabase
+          .from("profiles")
+          .select("full_name")
+          .eq("id", user.id)
+          .maybeSingle();
 
         const { error: profileEnsureError } = await supabase
           .from("profiles")
           .upsert(
-            {
-              id: user.id,
-              email,
-              full_name: fullName,
-            },
+            existing?.full_name
+              ? { id: user.id, email }
+              : { id: user.id, email, full_name: fullName },
             { onConflict: "id" },
           );
 
