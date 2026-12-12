@@ -46,7 +46,7 @@ export function AttendanceToggle({ registrationId, initialAttended }: Props) {
       type="button"
       disabled={isPending}
       onClick={onClick}
-      className="press inline-flex h-9 items-center rounded-full border border-input bg-white px-4 text-[13px] font-semibold text-brand-ink hover:border-brand-ink disabled:opacity-60"
+      className="press inline-flex h-10 items-center rounded-full border border-input bg-white px-4 text-[13px] font-semibold text-brand-ink hover:border-brand-ink disabled:opacity-60"
     >
       {isPending ? "Saving…" : "Mark attended"}
     </button>

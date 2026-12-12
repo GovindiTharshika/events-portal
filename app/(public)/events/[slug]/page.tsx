@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Info } from "lucide-react";
+import { Info } from "lucide-react";
 
 import { DateBadge, EventCover } from "@/components/event-card";
 import { SiteFooter } from "@/components/site-footer";
@@ -14,6 +13,7 @@ import {
   typeLabel,
 } from "@/lib/event-display";
 import { EventRegistrationSection } from "./EventRegistrationSection";
+import { BackLink } from "@/components/back-link";
 
 type Event = EventSummary & {
   description: string;
@@ -101,13 +101,8 @@ export default async function EventDetailPage(props: PageProps) {
 
   return (
     <main className="flex flex-1 flex-col">
-      <div className="mx-auto w-full max-w-[1200px] px-4 pt-6 md:px-6 md:pt-8">
-        <Link
-          href="/events"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-brand-ink"
-        >
-          <ArrowLeft className="h-4 w-4" /> All events
-        </Link>
+      <div className="mx-auto w-full max-w-[1200px] px-4 pt-3 md:px-6 md:pt-6">
+        <BackLink href="/events" label="All events" />
       </div>
 
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-4 pb-20 pt-5 md:px-6 lg:flex-row lg:items-start lg:gap-12">

@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import QRScanner from "@/components/QRScanner";
 import { requireAdminOrVolunteer } from "@/lib/auth/require-role";
 import { timeOf } from "@/lib/event-display";
+import { BackLink } from "@/components/back-link";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -26,9 +26,7 @@ export default async function VolunteerScanPage(props: PageProps) {
   return (
     <div className="flex flex-col gap-5">
       <div className="enter flex flex-col gap-1.5">
-        <Link href="/volunteer" className="text-sm font-semibold text-muted-foreground hover:text-brand-ink">
-          ← Choose event
-        </Link>
+        <BackLink href="/volunteer" label="Choose event" />
         <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.04em] text-brand-ink md:text-[32px]">
           {event.title}
         </h1>

@@ -12,16 +12,9 @@ import type { UpdateProfileSettingsResult } from "./schema";
 type Props = {
   initialFullName: string;
   initialPhoneNumber: string;
-  email: string;
-  nic: string;
 };
 
-export function SettingsForm({
-  initialFullName,
-  initialPhoneNumber,
-  email,
-  nic,
-}: Props) {
+export function SettingsForm({ initialFullName, initialPhoneNumber }: Props) {
   const [isPending, startTransition] = useTransition();
   const [fullName, setFullName] = useState(initialFullName);
   const [phoneNumber, setPhoneNumber] = useState(initialPhoneNumber);
@@ -49,22 +42,29 @@ export function SettingsForm({
   const nameError = fieldErrors?.full_name?.[0];
   const phoneError = fieldErrors?.phone_number?.[0];
   const showBanner = result && (result.ok || result.code !== "INVALID_INPUT");
+  const unchanged =
+    fullName.trim() === initialFullName.trim() &&
+    phoneNumber.trim() === initialPhoneNumber.trim() &&
+    !result;
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       {showBanner && result.ok && (
         <p
           role="status"
-          className="text-sm text-emerald-600 dark:text-emerald-400"
+          className="animate-pop rounded-2xl bg-[#E9F5EC] px-4 py-3 text-sm font-semibold text-seat-ok"
         >
           {result.message}
         </p>
       )}
       {showBanner && !result.ok && (
-        <p role="alert" className="text-sm text-destructive">
+        <p
+          role="alert"
+          className="animate-pop rounded-2xl bg-[#FDECEC] px-4 py-3 text-sm font-medium text-[#8A1C1C]"
+        >
           {result.message}{" "}
           {result.code === "NOT_AUTHENTICATED" && (
-            <Link href="/auth/login" className="underline">
+            <Link href="/auth/login" className="font-semibold underline">
               Sign in
             </Link>
           )}
@@ -83,7 +83,7 @@ export function SettingsForm({
           aria-describedby={nameError ? "full_name-error" : undefined}
         />
         {nameError && (
-          <p id="full_name-error" className="text-sm text-destructive">
+          <p id="full_name-error" className="text-sm font-medium text-destructive">
             {nameError}
           </p>
         )}
@@ -98,43 +98,30 @@ export function SettingsForm({
           onChange={(e) => setPhoneNumber(e.target.value)}
           autoComplete="tel"
           inputMode="tel"
+          placeholder="07XXXXXXXX"
           maxLength={20}
           aria-invalid={!!phoneError}
-          aria-describedby={phoneError ? "phone_number-error" : undefined}
+          aria-describedby={phoneError ? "phone_number-error" : "phone_number-help"}
         />
-        {phoneError && (
-          <p id="phone_number-error" className="text-sm text-destructive">
+        {phoneError ? (
+          <p id="phone_number-error" className="text-sm font-medium text-destructive">
             {phoneError}
           </p>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="email">Email (cannot be changed)</Label>
-        <Input id="email" value={email} disabled />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="nic">NIC number (cannot be changed)</Label>
-        <Input
-          id="nic"
-          value={nic}
-          placeholder="Not provided yet"
-          disabled
-          aria-describedby={nic ? undefined : "nic-help"}
-        />
-        {!nic && (
-          <p id="nic-help" className="text-xs text-muted-foreground">
-            Added when you register for an industry visit.
+        ) : (
+          <p id="phone_number-help" className="text-[13px] text-subtle">
+            Used by organisers to reach you about events you register for.
           </p>
         )}
       </div>
 
-      <div className="flex justify-end">
-        <Button type="submit" disabled={isPending}>
-          {isPending ? "Saving..." : "Save changes"}
-        </Button>
-      </div>
+      <Button
+        type="submit"
+        size="lg"
+        disabled={isPending || unchanged}
+        className="mt-1 w-full sm:w-auto sm:self-end"
+      >
+        {isPending ? "Saving…" : "Save changes"}
+      </Button>
     </form>
   );
 }

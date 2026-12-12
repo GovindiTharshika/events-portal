@@ -31,7 +31,11 @@ export function initialsOf(name: string) {
 
 /** Admin and volunteer areas have their own chrome. */
 export function usesPortalChrome(pathname: string | null) {
-  return !(pathname?.startsWith("/admin") || pathname?.startsWith("/volunteer"));
+  return !(
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/volunteer") ||
+    pathname?.startsWith("/kiosk")
+  );
 }
 
 export function Navbar() {

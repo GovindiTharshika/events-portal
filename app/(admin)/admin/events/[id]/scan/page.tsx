@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import QRScanner from "@/components/QRScanner";
 import { requireAdmin } from "@/lib/auth/require-role";
+import { BackLink } from "@/components/back-link";
 
 type PageProps = {
   params: Promise<{
@@ -27,9 +27,7 @@ export default async function EventScanPage(props: PageProps) {
   return (
     <>
       <div className="enter flex flex-col gap-1.5">
-        <Link href={`/admin/events/${event.id}/registrants`} className="text-sm font-semibold text-muted-foreground hover:text-brand-ink">
-          ← Registrants
-        </Link>
+        <BackLink href={`/admin/events/${event.id}/registrants`} label="Registrants" />
         <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.04em] text-brand-ink md:text-[34px]">
           Door scanner · {event.title}
         </h1>

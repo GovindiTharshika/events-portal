@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Plus } from "lucide-react";
 
 import { requireAdmin } from "@/lib/auth/require-role";
@@ -31,7 +32,44 @@ const statusStyle: Record<EventQueryRow["status"], string> = {
   archived: "bg-muted text-subtle",
 };
 
-export default async function AdminEventsPage() {
+// The heading renders instantly; the role check and data load stream in
+// behind a Suspense boundary (required with Cache Components in Next.js 16).
+export default function AdminEventsPage() {
+  return (
+    <>
+      <div className="enter flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-[32px] font-extrabold tracking-[-0.04em] text-brand-ink md:text-[36px]">
+          Events
+        </h1>
+        <Link
+          href="/admin/events/new"
+          className="press hidden h-11 items-center gap-2 rounded-full bg-brand px-5 text-[15px] font-bold text-white md:inline-flex"
+        >
+          <Plus className="h-4 w-4" /> New event
+        </Link>
+      </div>
+
+      <Suspense fallback={<AdminEventsSkeleton />}>
+        <AdminEventsContent />
+      </Suspense>
+    </>
+  );
+}
+
+function AdminEventsSkeleton() {
+  return (
+    <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading events">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {Array.from({ length: 5 }, (_, i) => (
+          <div key={i} className="skeleton h-[88px] rounded-[18px]" />
+        ))}
+      </div>
+      <div className="skeleton h-[420px] rounded-[20px]" />
+    </div>
+  );
+}
+
+async function AdminEventsContent() {
   const { supabase } = await requireAdmin();
 
   const [{ data, error }, { count: userCount, error: userCountError }] =
@@ -85,18 +123,6 @@ export default async function AdminEventsPage() {
 
   return (
     <>
-      <div className="enter flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[32px] font-extrabold tracking-[-0.04em] text-brand-ink md:text-[36px]">
-          Events
-        </h1>
-        <Link
-          href="/admin/events/new"
-          className="press hidden h-11 items-center gap-2 rounded-full bg-brand px-5 text-[15px] font-bold text-white md:inline-flex"
-        >
-          <Plus className="h-4 w-4" /> New event
-        </Link>
-      </div>
-
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {stats.map((s, i) => (
           <div
@@ -125,7 +151,86 @@ export default async function AdminEventsPage() {
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-[20px] bg-white">
+        <>
+        {/* Phones: one card per event */}
+        <ul className="flex flex-col gap-3 md:hidden">
+          {rows.map((event) => {
+            const pct = event.capacity
+              ? Math.min(100, Math.round((event.registrations / event.capacity) * 100))
+              : 0;
+            return (
+              <li key={event.id} className="flex flex-col gap-3 rounded-[20px] bg-white p-4">
+                <div className="flex items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="h-11 w-11 shrink-0 rounded-[12px]"
+                    style={{ backgroundColor: coverColors(event).bg }}
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <Link
+                      href={`/events/${event.slug}`}
+                      className="line-clamp-2 font-bold leading-snug text-brand-ink"
+                    >
+                      {event.title}
+                    </Link>
+                    <span className="tabular text-[13px] text-muted-foreground">
+                      {typeLabel(event.type)} · {shortDate(event.start_at)}, {timeOf(event.start_at)}
+                    </span>
+                  </div>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold capitalize",
+                      statusStyle[event.status],
+                    )}
+                  >
+                    {event.status}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  {event.capacity ? (
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+                      <div className="h-1.5 rounded-full bg-brand" style={{ width: `${pct}%` }} />
+                    </div>
+                  ) : (
+                    <span className="flex-1 text-[13px] text-subtle">No seat limit</span>
+                  )}
+                  <span className="tabular text-sm font-semibold text-brand-ink">
+                    {event.registrations}
+                    {event.capacity != null ? ` / ${event.capacity}` : ""} registered
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                  <Link
+                    href={`/admin/events/${event.id}/registrants`}
+                    className="press inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-bold text-white"
+                  >
+                    Registrants
+                  </Link>
+                  {event.type === "onsite" && (
+                    <Link
+                      href={`/admin/events/${event.id}/scan`}
+                      className="press inline-flex h-10 items-center rounded-full border border-input px-4 text-sm font-semibold text-brand-ink"
+                    >
+                      Scan
+                    </Link>
+                  )}
+                  <Link
+                    href={`/admin/events/${event.id}/edit`}
+                    className="press inline-flex h-10 items-center rounded-full border border-input px-4 text-sm font-semibold text-brand-ink"
+                  >
+                    Edit
+                  </Link>
+                  <span className="ml-auto inline-flex h-10 items-center text-sm font-semibold">
+                    <DeleteEventButton eventId={event.id} eventTitle={event.title} />
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        {/* Tablets and desktops: table */}
+        <div className="hidden overflow-hidden rounded-[20px] bg-white md:block">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[880px] text-[15px]">
               <thead className="text-left text-[13px] text-muted-foreground">
@@ -219,6 +324,7 @@ export default async function AdminEventsPage() {
             </table>
           </div>
         </div>
+        </>
       )}
     </>
   );

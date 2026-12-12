@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
@@ -110,6 +111,13 @@ export function LoginForm({
           Forgot your SLIIT password?
         </a>
       </p>
+
+      <Link
+        href="/events"
+        className="text-sm font-semibold text-muted-foreground underline-offset-4 hover:text-brand-ink hover:underline"
+      >
+        Just looking? Browse events without signing in
+      </Link>
     </div>
   );
 }

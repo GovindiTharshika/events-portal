@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
 import { EventForm } from "../../shared/EventForm";
+import { BackLink } from "@/components/back-link";
 
 type PageProps = {
   params: Promise<{
@@ -29,7 +29,7 @@ export default async function EditEventPage(props: PageProps) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1.5">
-        <Link href="/admin/events" className="text-sm font-semibold text-muted-foreground hover:text-brand-ink">← Events</Link>
+        <BackLink href="/admin/events" label="All events" />
         <h1 className="text-[32px] font-extrabold tracking-[-0.04em] text-brand-ink md:text-[36px]">Edit event</h1>
         <p className="text-[15px] text-muted-foreground">Changes go live as soon as you save.</p>
       </div>

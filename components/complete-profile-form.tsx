@@ -249,6 +249,22 @@ export function CompleteProfileForm({
           ? "Loading your account…"
           : `Welcome, ${displayName}. Add your student ID to continue.`}
       </p>
+      {!isFetching && (
+        <p className="mt-1 text-sm text-muted-foreground">
+          Wrong account?{" "}
+          <button
+            type="button"
+            onClick={async () => {
+              await createClient().auth.signOut();
+              router.push("/auth/login");
+              router.refresh();
+            }}
+            className="font-semibold text-brand underline-offset-4 hover:underline"
+          >
+            Sign out
+          </button>
+        </p>
+      )}
 
       {isFetching ? (
         <div className="mt-6 flex flex-col gap-4" aria-busy="true">
