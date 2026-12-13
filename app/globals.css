@@ -991,6 +991,209 @@
     background: linear-gradient(90deg, currentColor 50%, transparent 50%);
   }
 
+  /* admin console: the portal's pieces, arranged for working lists */
+  .adm-row {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 54px 44px minmax(0, 1fr) 96px 150px 214px;
+    grid-template-areas: "st th ti ss rg ac";
+    align-items: center;
+    column-gap: 24px;
+    padding: 16px 0;
+    border-bottom: 1px solid rgb(var(--line));
+  }
+  .adm-row::before {
+    content: "";
+    position: absolute;
+    inset: 0 -16px;
+    z-index: -1;
+    border-radius: 10px;
+    background: rgb(var(--soft));
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .adm-row:hover::before {
+    opacity: 1;
+  }
+  .adm-row > .stamp {
+    grid-area: st;
+  }
+  .adm-row > .fth {
+    grid-area: th;
+  }
+  .a-ti {
+    grid-area: ti;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .a-ss {
+    grid-area: ss;
+  }
+  .a-rg {
+    grid-area: rg;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .a-ac {
+    grid-area: ac;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 18px;
+    font-size: 13px;
+  }
+  .a-ac > a,
+  .a-ac > button {
+    color: rgb(var(--mut));
+    white-space: nowrap;
+    transition: color 0.2s;
+  }
+  .a-ac > a:hover,
+  .a-ac > button:hover {
+    color: rgb(var(--ink));
+  }
+  .a-ac > .del,
+  .a-ac > .del:hover {
+    color: rgb(var(--full));
+  }
+  .meter {
+    display: block;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgb(var(--line2));
+  }
+  /* :where keeps this weak, so a colour class on the fill (bg-ok, bg-full) wins */
+  .meter > :where(i) {
+    display: block;
+    height: 100%;
+    background: rgb(var(--ind));
+    transform-origin: left;
+    transition: width 0.5s var(--ease);
+  }
+  .adm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .adm-table th {
+    padding: 0 16px 12px 0;
+    border-bottom: 1px solid rgb(var(--line2));
+    text-align: left;
+    font-size: 12px;
+    font-weight: 300;
+    color: rgb(var(--mut));
+    white-space: nowrap;
+  }
+  .adm-table td {
+    padding: 13px 16px 13px 0;
+    border-bottom: 1px solid rgb(var(--line));
+    vertical-align: middle;
+  }
+  .adm-table th:first-child,
+  .adm-table td:first-child {
+    padding-left: 12px;
+  }
+  .adm-table tbody tr {
+    transition: background 0.2s;
+  }
+  .adm-table tbody tr:hover {
+    background: rgb(var(--soft));
+  }
+  /* radio cards and colour swatches in the event form */
+  .opt {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 1px solid rgb(var(--line2));
+    border-radius: 10px;
+    cursor: pointer;
+    transition:
+      border-color 0.2s,
+      background 0.2s;
+  }
+  .opt:hover {
+    border-color: rgb(var(--faint));
+  }
+  .opt:has(input:checked) {
+    border-color: rgb(var(--edge));
+    background: rgb(var(--soft));
+  }
+  .opt:has(input:focus-visible) {
+    outline: 2px solid rgb(var(--link));
+    outline-offset: 3px;
+  }
+  textarea.inp {
+    height: auto;
+    min-height: 168px;
+    padding: 12px 14px;
+    line-height: 1.55;
+    resize: vertical;
+  }
+  .swatch {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1);
+    transition: box-shadow 0.2s;
+  }
+  .swatch[aria-pressed="true"] {
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 0.1),
+      0 0 0 2px rgb(var(--bg)),
+      0 0 0 3px rgb(var(--edge));
+  }
+
+  @media (max-width: 1100px) {
+    .adm-row {
+      grid-template-columns: 54px minmax(0, 1fr) 96px 130px;
+      grid-template-areas:
+        "st ti ss rg"
+        "st ac ac ac";
+      row-gap: 12px;
+    }
+    .adm-row > .fth {
+      display: none;
+    }
+    .a-ac {
+      justify-content: flex-start;
+    }
+  }
+  @media (max-width: 640px) {
+    .adm-row {
+      grid-template-columns: 54px auto minmax(0, 1fr);
+      grid-template-areas:
+        "st ti ti"
+        "st ss rg"
+        "ac ac ac";
+      column-gap: 14px;
+      row-gap: 10px;
+    }
+    .adm-row > .stamp {
+      align-self: start;
+    }
+    .a-ac {
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 4px;
+    }
+    .a-ac > a,
+    .a-ac > button {
+      display: inline-flex;
+      align-items: center;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid rgb(var(--line2));
+      border-radius: 8px;
+    }
+  }
+
   @media (max-width: 1023px) {
     .ev-row {
       grid-template-columns: 54px 44px minmax(0, 1fr) 104px 18px;

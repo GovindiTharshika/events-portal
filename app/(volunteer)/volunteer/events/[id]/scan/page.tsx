@@ -24,22 +24,25 @@ export default async function VolunteerScanPage(props: PageProps) {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="enter flex flex-col gap-1.5">
-        <BackLink href="/volunteer" label="Choose event" />
-        <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.04em] text-brand-ink md:text-[32px]">
-          {event.title}
-        </h1>
-        <p className="tabular text-[15px] text-muted-foreground">Starts {timeOf(event.start_at)}</p>
+    <>
+      <div>
+        <BackLink href="/volunteer" label="Today's events" />
+        <p className="eyebrow mt-6">
+          Door scanner · <span className="tabular">starts {timeOf(event.start_at)}</span>
+        </p>
+        <h1 className="t-xl balance max-w-[20em]">{event.title}</h1>
       </div>
 
       {event.type === "onsite" ? (
         <QRScanner eventId={event.id} />
       ) : (
-        <div className="rounded-[20px] bg-white px-6 py-12 text-center text-[15px] text-muted-foreground">
-          This event doesn&apos;t use the QR scanner.
+        <div className="border-t border-hair pt-10">
+          <p className="t-l">No scanner for this event</p>
+          <p className="mt-3 text-sm text-mut">
+            QR check-in is only used for on-campus events.
+          </p>
         </div>
       )}
-    </div>
+    </>
   );
 }

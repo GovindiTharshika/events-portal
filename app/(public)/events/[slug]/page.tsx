@@ -61,7 +61,6 @@ function getCalendarUnavailableMessage(
 
 type Event = EventSummary & {
   description: string;
-  meeting_url: string | null;
   capacity: number | null;
 };
 
@@ -95,7 +94,7 @@ export default async function EventDetailPage(props: PageProps) {
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id, slug, title, description, type, start_at, end_at, location, meeting_url, flyer_image_url, color_code, capacity, status",
+      "id, slug, title, description, type, start_at, end_at, location, flyer_image_url, color_code, capacity, status",
     )
     .eq("slug", params.slug)
     .single();
@@ -139,11 +138,23 @@ export default async function EventDetailPage(props: PageProps) {
     studentId = profile?.student_id ?? null;
   }
 
+  // The meeting link is only for registered students: it is loaded and shown
+  // only once this visitor's registration is confirmed above.
+  let meetingUrl: string | null = null;
+  if (initiallyRegistered && event.type === "virtual") {
+    const { data: link } = await supabase
+      .from("events")
+      .select("meeting_url")
+      .eq("id", event.id)
+      .single();
+    meetingUrl = link?.meeting_url?.trim() || null;
+  }
+
   const ended = isPast(event);
 
-  // Add to Google Calendar (PR #76). The meeting link is only included when
-  // this page already shows it.
-  const showMeetingUrl = event.type === "virtual" && Boolean(event.meeting_url);
+  // Add to Google Calendar (PR #76). The meeting link is only included for
+  // registered students, the same people this page shows it to.
+  const showMeetingUrl = event.type === "virtual" && Boolean(meetingUrl);
   const calendarUrl = buildGoogleCalendarUrl({
     title: event.title,
     description: event.description,
@@ -151,7 +162,7 @@ export default async function EventDetailPage(props: PageProps) {
     start_at: event.start_at,
     end_at: event.end_at,
     location: event.location,
-    meeting_url: event.meeting_url,
+    meeting_url: meetingUrl,
     eventUrl: buildEventPageUrl(getSiteBaseUrl(), event.slug),
     includeMeetingUrl: showMeetingUrl,
   });
@@ -285,18 +296,20 @@ export default async function EventDetailPage(props: PageProps) {
                   : "Show your QR code at the door."}
             </p>
             <p className="mt-[18px] max-w-[52ch] leading-[1.45] text-mut">
-              {event.type === "virtual" && event.meeting_url ? (
+              {event.type === "virtual" && meetingUrl ? (
                 <>
-                  Join with this link when it starts:{" "}
+                  You&apos;re registered. Join with this link when it starts:{" "}
                   <a
-                    href={event.meeting_url}
+                    href={meetingUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="lnk break-all text-base"
                   >
-                    {event.meeting_url}
+                    {meetingUrl}
                   </a>
                 </>
+              ) : event.type === "virtual" && initiallyRegistered ? (
+                "You're registered. The joining link will appear on your ticket in My Events once the organisers add it."
               ) : event.type === "virtual" ? (
                 "The joining link is shared with registered students and appears on your ticket in My Events."
               ) : isVisit ? (

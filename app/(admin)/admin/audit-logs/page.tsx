@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/auth/require-role";
+import { timeOf } from "@/lib/event-display";
 
 type AuditRow = {
   admin_id?: string;
@@ -33,17 +34,17 @@ function formatDetailValue(value: unknown): string {
   }
 }
 
+const dayFmt = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Colombo",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/** "18 Dec 2026 · 2:00 pm" (no commas, which sit wide in tabular figures). */
 function formatDateTime(iso: string | undefined) {
   if (!iso) return "-";
-
-  return new Intl.DateTimeFormat("en", {
-    timeZone: "Asia/Colombo",
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(iso));
+  return `${dayFmt.format(new Date(iso))} · ${timeOf(iso)}`;
 }
 
 function parseActionDescription(raw: string | undefined) {
@@ -86,7 +87,7 @@ function parseActionDescription(raw: string | undefined) {
 }
 
 export default async function AuditLogsPage() {
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
 
   let query = await supabase
     .from("audit_logs")
@@ -102,57 +103,59 @@ export default async function AuditLogsPage() {
 
   return (
     <>
-      <div className="enter flex flex-col gap-1.5">
-        <h1 className="text-[32px] font-extrabold tracking-[-0.04em] text-brand-ink md:text-[36px]">
-          Audit logs
-        </h1>
-        <p className="text-[15px] text-muted-foreground">
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+        <div>
+          <p className="eyebrow">Admin</p>
+          <h1 className="t-xl">Audit log</h1>
+        </div>
+        <p className="max-w-[40ch] text-sm text-mut">
           Every admin and scanner action, newest first. Showing the latest 100.
         </p>
       </div>
 
       {rows.length === 0 ? (
-        <div className="rounded-[20px] bg-white px-6 py-16 text-center">
-          <p className="text-xl font-bold text-brand-ink">No activity yet</p>
-          <p className="mt-1 text-[15px] text-muted-foreground">Admin and scanner actions will appear here.</p>
+        <div className="border-t border-hair pt-10">
+          <p className="t-l">No activity yet</p>
+          <p className="mt-3 text-sm text-mut">
+            Admin and scanner actions will appear here.
+          </p>
         </div>
       ) : (
-        <ul className="overflow-hidden rounded-[20px] bg-white">
+        <ul className="enter border-t border-hair">
           {rows.map((row, index) => {
             const parsed = parseActionDescription(row.action_description);
             return (
               <li
                 key={`${row.admin_id ?? "unknown"}-${index}`}
-                className="flex flex-wrap items-start gap-x-5 gap-y-2 border-b border-line px-5 py-4 transition-colors last:border-b-0 hover:bg-[#FAFAFB]"
+                className="grid grid-cols-[6px_minmax(0,1fr)] gap-x-4 gap-y-1.5 border-b border-hair py-5 sm:grid-cols-[6px_minmax(0,1fr)_auto] sm:gap-x-6"
               >
                 <span
                   aria-hidden="true"
-                  className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: actionColor(parsed.action) }}
+                  className={`mt-[7px] h-1.5 w-1.5 rounded-full ${actionColor(parsed.action)}`}
                 />
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <code className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-brand-ink">
-                      {parsed.action}
-                    </code>
-                    <span className="text-sm text-muted-foreground">
+                <div className="flex min-w-0 flex-col gap-2">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <span className="tag text-ink">{parsed.action}</span>
+                    <span className="min-w-0 break-all text-sm text-mut">
                       {parsed.targetType}
                       {parsed.targetId !== "-" ? ` · ${parsed.targetId}` : ""}
                     </span>
                   </div>
                   {parsed.details && (
-                    <dl className="grid gap-x-6 gap-y-1 text-[13px] sm:grid-cols-2">
+                    <dl className="grid gap-x-8 gap-y-1 text-[13px] sm:grid-cols-2">
                       {Object.entries(parsed.details).map(([key, value]) => (
                         <div key={key} className="flex min-w-0 gap-2">
-                          <dt className="shrink-0 font-semibold text-[#3B3F52]">{formatDetailKey(key)}</dt>
-                          <dd className="min-w-0 break-all text-muted-foreground">{formatDetailValue(value)}</dd>
+                          <dt className="shrink-0 text-mut">{formatDetailKey(key)}</dt>
+                          <dd className="min-w-0 break-all">{formatDetailValue(value)}</dd>
                         </div>
                       ))}
                     </dl>
                   )}
-                  <span className="truncate text-xs text-subtle">By {row.admin_id ?? "unknown"}</span>
+                  <span className="truncate text-xs text-faint">
+                    By {row.admin_id ?? "unknown"}
+                  </span>
                 </div>
-                <span className="tabular shrink-0 text-sm text-muted-foreground">
+                <span className="tabular col-start-2 text-xs text-mut sm:col-start-3 sm:row-start-1 sm:text-sm">
                   {formatDateTime(row.created_at)}
                 </span>
               </li>
@@ -165,8 +168,8 @@ export default async function AuditLogsPage() {
 }
 
 function actionColor(action: string) {
-  if (/FAIL|DELETE|ERROR/.test(action)) return "#B42318";
-  if (/REJECT|DUPLICATE/.test(action)) return "#FF6600";
-  if (/SUCCESS|CHECK_IN/.test(action)) return "#15803D";
-  return "#253171";
+  if (/FAIL|DELETE|ERROR/.test(action)) return "bg-full";
+  if (/REJECT|DUPLICATE/.test(action)) return "bg-low";
+  if (/SUCCESS|CHECK_IN/.test(action)) return "bg-ok";
+  return "bg-ind";
 }

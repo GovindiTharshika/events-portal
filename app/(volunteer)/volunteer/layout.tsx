@@ -1,38 +1,47 @@
 import { ReactNode, Suspense } from "react";
 
-import { BrandMark } from "@/components/brand-mark";
+import { CommitteeHeader } from "@/components/committee-header";
 import { requireAdminOrVolunteer } from "@/lib/auth/require-role";
 import VolunteerLoading from "./loading";
 
 // The header renders instantly. The access check (admins and volunteers only)
-// and the signed-in email stream in behind Suspense (required with Cache
+// and the signed-in user stream in behind Suspense (required with Cache
 // Components). Pages still call requireAdminOrVolunteer() themselves.
 export default function VolunteerLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-svh flex-col bg-surface">
-      <header className="sticky top-0 z-30 border-b border-line bg-white">
-        <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-between gap-4 px-4">
-          <BrandMark href="/volunteer" label="Door check-in" />
-          <Suspense fallback={<span className="skeleton h-4 w-40 rounded-full" />}>
-            <SignedInEmail />
-          </Suspense>
-        </div>
-      </header>
-      <main className="flex-1 px-4 pb-16 pt-6 md:pt-10">
-        <div className="mx-auto w-full max-w-3xl">
-          <Suspense fallback={<VolunteerLoading />}>
-            <VolunteerGate>{children}</VolunteerGate>
-          </Suspense>
-        </div>
+    <>
+      <Suspense fallback={<div className="h-16 border-b border-hair md:h-[68px]" />}>
+        <SignedInHeader />
+      </Suspense>
+      <main className="wrap flex flex-1 flex-col gap-12 pb-28 pt-8 md:pt-12">
+        <Suspense fallback={<VolunteerLoading />}>
+          <VolunteerGate>{children}</VolunteerGate>
+        </Suspense>
       </main>
-    </div>
+    </>
   );
 }
 
-async function SignedInEmail() {
-  const { user } = await requireAdminOrVolunteer();
+async function SignedInHeader() {
+  const { user, isAdmin } = await requireAdminOrVolunteer();
+  const fullName = user.user_metadata?.full_name;
+  const name =
+    (typeof fullName === "string" && fullName.trim()) || user.email || "Volunteer";
+
   return (
-    <span className="truncate text-[13px] text-muted-foreground">{user.email}</span>
+    <CommitteeHeader
+      home="/volunteer"
+      area="Check-in"
+      name={name}
+      links={
+        isAdmin
+          ? [
+              { href: "/volunteer", label: "Today" },
+              { href: "/admin/events", label: "Admin" },
+            ]
+          : []
+      }
+    />
   );
 }
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import QRScanner from "@/components/QRScanner";
@@ -26,25 +27,50 @@ export default async function EventScanPage(props: PageProps) {
 
   return (
     <>
-      <div className="enter flex flex-col gap-1.5">
+      <div>
         <BackLink href={`/admin/events/${event.id}/registrants`} label="Registrants" />
-        <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.04em] text-brand-ink md:text-[34px]">
-          Door scanner · {event.title}
-        </h1>
-        <p className="text-[15px] text-muted-foreground">
-          {event.type === "onsite"
-            ? "Point the camera at a student's QR ticket. Each ticket checks in once."
-            : "QR check-in is only used for onsite events."}
-        </p>
+        <p className="eyebrow mt-6">Door scanner</p>
+        <h1 className="t-xl balance max-w-[20em]">{event.title}</h1>
       </div>
 
       {event.type === "onsite" ? (
-        <div className="rounded-[24px] bg-white p-4 md:p-6">
-          <QRScanner eventId={event.id} />
+        <div className="grid grid-cols-12 items-start gap-x-5 gap-y-14">
+          <div className="col-span-12 md:col-span-7 lg:col-span-6">
+            <QRScanner eventId={event.id} />
+          </div>
+          <div className="col-span-12 md:col-span-5 lg:col-span-4 lg:col-start-8">
+            <p className="eyebrow">At the door</p>
+            <dl className="fl border-t border-hair">
+              <div>
+                <dt>Camera</dt>
+                <dd>Allow the camera when the browser asks.</dd>
+              </div>
+              <div>
+                <dt>Ticket</dt>
+                <dd>Hold the student&apos;s ticket QR inside the square.</dd>
+              </div>
+              <div>
+                <dt>Result</dt>
+                <dd>
+                  Green means checked in. Red shows why the ticket wasn&apos;t
+                  accepted. Each ticket checks in once.
+                </dd>
+              </div>
+            </dl>
+            <Link
+              href={`/admin/events/${event.id}/registrants`}
+              className="lnk mt-6 inline-block"
+            >
+              See who&apos;s checked in
+            </Link>
+          </div>
         </div>
       ) : (
-        <div className="rounded-[20px] bg-white px-6 py-12 text-center text-[15px] text-muted-foreground">
-          This event doesn&apos;t use the QR scanner.
+        <div className="border-t border-hair pt-10">
+          <p className="t-l">No scanner for this event</p>
+          <p className="mt-3 text-sm text-mut">
+            QR check-in is only used for on-campus events.
+          </p>
         </div>
       )}
     </>

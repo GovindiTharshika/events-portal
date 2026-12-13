@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+
 import { createClient } from "@/lib/supabase/server";
-import { timeOf } from "@/lib/event-display";
+import { placeOf, timeOf } from "@/lib/event-display";
 
 type VolunteerEventRow = {
   id: string;
   title: string;
   start_at: string;
+  location: string | null;
 };
 
 function getTodayBounds() {
@@ -29,7 +32,7 @@ export default async function VolunteerDashboard() {
   // Fetch only Published, Onsite events (no point showing virtual events to scanners)
   const { data: events, error } = await supabase
     .from("events")
-    .select("id, title, start_at")
+    .select("id, title, start_at, location")
     .eq("status", "published")
     .eq("type", "onsite")
     .gte("start_at", startIso)
@@ -43,59 +46,62 @@ export default async function VolunteerDashboard() {
   const rows = (events ?? []) as VolunteerEventRow[];
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="enter flex flex-col gap-1.5">
-        <h1 className="text-[32px] font-extrabold leading-none tracking-[-0.045em] text-brand-ink md:text-[36px]">
-          Choose event
-        </h1>
-        <p className="text-[15px] text-muted-foreground">
-          Today&apos;s onsite events. Allow the camera when your phone asks.
+    <>
+      <div>
+        <p className="eyebrow">Door check-in</p>
+        <h1 className="t-xl">Today&apos;s events</h1>
+        <p className="mt-4 max-w-[48ch] text-sm text-mut">
+          Pick the event you&apos;re checking people into. Allow the camera
+          when your phone asks.
         </p>
       </div>
 
-      <div className="flex flex-col gap-3">
-        {rows.map((event, i) => (
-          <Link
-            key={event.id}
-            href={`/volunteer/events/${event.id}/scan`}
-            className={`card-lift enter flex items-center gap-4 rounded-[20px] p-4 md:p-5 ${
-              i === 0 ? "bg-brand text-white" : "border border-line bg-white text-brand-ink"
-            }`}
-            style={{ "--d": `${80 + i * 70}ms` } as React.CSSProperties}
-          >
-            <span
-              className={`tabular flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-[14px] leading-tight ${
-                i === 0 ? "bg-white text-brand-ink" : "bg-muted"
-              }`}
-            >
-              <b className="text-lg">{timeOf(event.start_at).replace(/ (am|pm)$/, "")}</b>
-              <span className="text-[11px] font-semibold uppercase">{timeOf(event.start_at).slice(-2)}</span>
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              {i === 0 && (
-                <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#C9CEEA]">
-                  <span className="h-2 w-2 animate-pulse-live rounded-full bg-brand-orange" /> Next up
-                </span>
-              )}
-              <span className="truncate text-lg font-extrabold tracking-[-0.03em]">{event.title}</span>
-            </span>
-            <span
-              className={`press shrink-0 rounded-full px-4 py-2.5 text-sm font-bold ${
-                i === 0 ? "bg-white text-brand" : "bg-brand text-white"
-              }`}
-            >
-              Scan
-            </span>
-          </Link>
-        ))}
-
-        {rows.length === 0 && (
-          <div className="rounded-[20px] bg-white px-6 py-14 text-center">
-            <p className="text-lg font-bold text-brand-ink">No onsite events today</p>
-            <p className="mt-1 text-[15px] text-muted-foreground">Events show up here on the day they run.</p>
-          </div>
-        )}
-      </div>
-    </div>
+      {rows.length === 0 ? (
+        <div className="border-t border-hair pt-10">
+          <p className="t-l">No on-campus events today</p>
+          <p className="mt-3 text-sm text-mut">
+            Events show up here on the day they run.
+          </p>
+        </div>
+      ) : (
+        <ul className="enter border-t border-hair">
+          {rows.map((event, i) => {
+            const [clock, meridiem] = timeOf(event.start_at).split(" ");
+            return (
+              <li key={event.id}>
+                <Link
+                  href={`/volunteer/events/${event.id}/scan`}
+                  className="group relative isolate flex items-center gap-5 border-b border-hair py-5 before:absolute before:inset-y-0 before:-inset-x-4 before:-z-10 before:rounded-[10px] before:bg-soft before:opacity-0 before:transition-opacity hover:before:opacity-100"
+                >
+                  <span className="stamp tabular" aria-hidden="true">
+                    <span className="stamp-h">Today</span>
+                    <span className="stamp-n text-[17px]">{clock}</span>
+                    <span className="stamp-s">{meridiem}</span>
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    {i === 0 && (
+                      <span className="flex items-center gap-2 text-xs text-mut">
+                        <span className="live-dot" aria-hidden="true" />
+                        Next up
+                      </span>
+                    )}
+                    <span className="text-[17px] leading-tight tracking-[-0.01em] md:text-lg">
+                      {event.title}
+                    </span>
+                    <span className="truncate text-sm text-mut">
+                      Starts {timeOf(event.start_at)} · {placeOf({ type: "onsite", location: event.location })}
+                    </span>
+                  </span>
+                  <span className="btn-line h-9 shrink-0 px-3.5 text-[13px] group-hover:bg-ink group-hover:text-canvas">
+                    Scan
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
   );
 }

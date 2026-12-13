@@ -295,7 +295,7 @@ export default function QRScanner({
       className={
         isKiosk
           ? "fixed inset-0 z-50 flex min-h-screen w-full flex-col items-center gap-5 overflow-y-auto bg-[#0C0E1A] p-4 text-white sm:justify-center sm:p-8"
-          : "mx-auto flex w-full max-w-md flex-col gap-4"
+          : "flex w-full max-w-md flex-col gap-4"
       }
     >
       {isKiosk && (
@@ -322,8 +322,8 @@ export default function QRScanner({
 
       {/* Camera viewport */}
       <div
-        className={`relative w-full overflow-hidden rounded-[24px] bg-[#0C0E1A] ${
-          isKiosk ? "max-w-2xl" : ""
+        className={`relative w-full overflow-hidden bg-[#0C0E1A] ${
+          isKiosk ? "max-w-2xl rounded-[24px]" : "rounded-[12px] border border-edge"
         }`}
       >
         <div
@@ -338,18 +338,28 @@ export default function QRScanner({
         )}
       </div>
 
-      {cameraError && (
-        <div className="flex animate-pop flex-col gap-3 rounded-[20px] bg-[#FDF3E2] p-4 text-[#8A4B0F]">
-          <p className="text-[15px] font-semibold">{cameraError}</p>
-          <button
-            type="button"
-            onClick={restartCamera}
-            className="press h-11 rounded-full bg-brand-ink px-5 text-[15px] font-bold text-white"
-          >
-            Retry camera
-          </button>
-        </div>
-      )}
+      {cameraError &&
+        (isKiosk ? (
+          <div className="flex animate-pop flex-col gap-3 rounded-[20px] bg-[#FDF3E2] p-4 text-[#8A4B0F]">
+            <p className="text-[15px] font-semibold">{cameraError}</p>
+            <button
+              type="button"
+              onClick={restartCamera}
+              className="press h-11 rounded-full bg-brand-ink px-5 text-[15px] font-bold text-white"
+            >
+              Retry camera
+            </button>
+          </div>
+        ) : (
+          <div className="flex animate-pop flex-col items-start gap-4 border-l-2 border-low pl-4">
+            <p role="alert" className="text-sm">
+              {cameraError}
+            </p>
+            <button type="button" onClick={restartCamera} className="btn-line h-9">
+              Retry camera
+            </button>
+          </div>
+        ))}
 
       {/* Scan result */}
       {scanResult && (
@@ -359,10 +369,10 @@ export default function QRScanner({
           className={
             isKiosk
               ? `fixed inset-0 z-[60] flex flex-col items-center justify-center p-8 text-center text-white ${
-                  scanResult.success ? "bg-seat-ok" : "bg-destructive"
+                  scanResult.success ? "bg-seat-ok" : "bg-seat-full"
                 }`
-              : `animate-sheet rounded-[24px] px-5 py-6 text-white ${
-                  scanResult.success ? "bg-seat-ok" : "bg-destructive"
+              : `animate-pop rounded-[12px] px-5 py-5 text-white ${
+                  scanResult.success ? "bg-seat-ok" : "bg-seat-full"
                 }`
           }
         >
@@ -370,7 +380,7 @@ export default function QRScanner({
             className={
               isKiosk
                 ? "text-[44px] font-extrabold leading-none tracking-[-0.04em] sm:text-[64px]"
-                : "text-[28px] font-extrabold leading-none tracking-[-0.04em]"
+                : "text-[26px] font-light leading-none tracking-[-0.02em]"
             }
           >
             {scanResult.success ? "Checked in" : "Not checked in"}
@@ -379,7 +389,7 @@ export default function QRScanner({
             className={
               isKiosk
                 ? "mt-4 text-xl font-semibold opacity-95 sm:text-2xl"
-                : "mt-2 text-base font-semibold opacity-95"
+                : "mt-2.5 text-sm font-normal opacity-95"
             }
           >
             {scanResult.message}
