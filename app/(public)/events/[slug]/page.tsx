@@ -1,9 +1,49 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
+import { CalendarPlus } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { EventRegistrationSection } from "./EventRegistrationSection";
+import {
+  buildEventPageUrl,
+  buildGoogleCalendarUrl,
+  formatGoogleCalendarDate,
+} from "./calendar";
+
+function getSiteBaseUrl(): string | undefined {
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configuredSiteUrl) {
+    return configuredSiteUrl;
+  }
+
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (vercelUrl) {
+    return vercelUrl.startsWith("http://") || vercelUrl.startsWith("https://")
+      ? vercelUrl
+      : `https://${vercelUrl}`;
+  }
+
+  return undefined;
+}
+
+function getCalendarUnavailableMessage(
+  event: Pick<Event, "title" | "start_at" | "end_at">,
+): string {
+  const formattedStart = formatGoogleCalendarDate(event.start_at);
+  const formattedEnd = formatGoogleCalendarDate(event.end_at);
+
+  if (!formattedStart || !formattedEnd || formattedEnd <= formattedStart) {
+    return "Google Calendar link is unavailable until valid start and end times are set for this event.";
+  }
+
+  if (event.title.trim().length === 0) {
+    return "Google Calendar link is unavailable because required event details are missing or invalid.";
+  }
+
+  return "Google Calendar link is unavailable because this event's details exceed the safe calendar URL length limit.";
+}
 
 type Event = {
   id: string;
@@ -12,7 +52,7 @@ type Event = {
   description: string;
   type: "onsite" | "virtual" | "industry_visit";
   start_at: string;
-  end_at: string;
+  end_at: string | null;
   location: string | null;
   meeting_url: string | null;
   flyer_image_url: string | null;
@@ -25,14 +65,11 @@ type PageProps = {
   }>;
 };
 
-function formatDateRange(startIso: string, endIso: string) {
+function formatDateRange(startIso: string, endIso: string | null) {
   const start = new Date(startIso);
-  const end = new Date(endIso);
-
-  const sameDay =
-    start.getFullYear() === end.getFullYear() &&
-    start.getMonth() === end.getMonth() &&
-    start.getDate() === end.getDate();
+  if (Number.isNaN(start.getTime())) {
+    return "";
+  }
 
   const dateFormatter = new Intl.DateTimeFormat("en", {
     weekday: "short",
@@ -45,6 +82,20 @@ function formatDateRange(startIso: string, endIso: string) {
     hour: "numeric",
     minute: "2-digit",
   });
+
+  if (!endIso) {
+    return `${dateFormatter.format(start)} · ${timeFormatter.format(start)}`;
+  }
+
+  const end = new Date(endIso);
+  if (Number.isNaN(end.getTime())) {
+    return `${dateFormatter.format(start)} · ${timeFormatter.format(start)}`;
+  }
+
+  const sameDay =
+    start.getFullYear() === end.getFullYear() &&
+    start.getMonth() === end.getMonth() &&
+    start.getDate() === end.getDate();
 
   if (sameDay) {
     return `${dateFormatter.format(start)} · ${timeFormatter.format(start)} – ${timeFormatter.format(end)}`;
@@ -101,6 +152,24 @@ export default async function EventDetailPage(props: PageProps) {
     }
   }
 
+  const formattedDateRange = formatDateRange(event.start_at, event.end_at);
+  const showMeetingUrl = event.type === "virtual" && Boolean(event.meeting_url);
+  const eventUrl = buildEventPageUrl(getSiteBaseUrl(), event.slug);
+  const calendarUrl = buildGoogleCalendarUrl({
+    title: event.title,
+    description: event.description,
+    type: event.type,
+    start_at: event.start_at,
+    end_at: event.end_at,
+    location: event.location,
+    meeting_url: event.meeting_url,
+    eventUrl,
+    includeMeetingUrl: showMeetingUrl,
+  });
+  const calendarUnavailableMessage = calendarUrl
+    ? null
+    : getCalendarUnavailableMessage(event);
+
   return (
     <main className="min-h-screen w-full flex justify-center">
       <article className="w-full max-w-5xl px-5 py-10 flex flex-col gap-6">
@@ -122,9 +191,11 @@ export default async function EventDetailPage(props: PageProps) {
                 {event.type}
               </span>
             </div>
-            <p className="text-sm text-muted-foreground">
-              {formatDateRange(event.start_at, event.end_at)}
-            </p>
+            {formattedDateRange && (
+              <p className="text-sm text-muted-foreground">
+                {formattedDateRange}
+              </p>
+            )}
             {event.location && (
               <p className="text-sm text-muted-foreground">
                 {event.type === "virtual" ? "Online · " : "Onsite · "}
@@ -159,7 +230,7 @@ export default async function EventDetailPage(props: PageProps) {
 
             <section className="rounded-lg border bg-card p-5 flex flex-col gap-2">
               <h2 className="font-semibold text-lg">How to join</h2>
-              {event.type === "virtual" && event.meeting_url ? (
+              {showMeetingUrl && event.meeting_url ? (
                 <p className="text-sm text-muted-foreground">
                   This is an online event. You can join using this link:{" "}
                   <a
@@ -179,7 +250,7 @@ export default async function EventDetailPage(props: PageProps) {
               )}
             </section>
 
-            <section className="rounded-lg border bg-muted/40 p-5 flex flex-col gap-2">
+            <section className="rounded-lg border bg-muted/40 p-5 flex flex-col gap-3">
               <h2 className="font-semibold text-lg">Registration</h2>
               <EventRegistrationSection
                 eventType={event.type}
@@ -188,6 +259,39 @@ export default async function EventDetailPage(props: PageProps) {
                 initiallyRegistered={initiallyRegistered}
                 hasSecurityData={hasSecurityData}
               />
+              <div className="flex flex-col gap-1.5 pt-1">
+                {calendarUrl ? (
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="w-full"
+                  >
+                    <a
+                      href={calendarUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <CalendarPlus aria-hidden="true" />
+                      Add to Google Calendar
+                    </a>
+                  </Button>
+                ) : (
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled
+                      className="w-full"
+                    >
+                      <CalendarPlus aria-hidden="true" />
+                      Add to Google Calendar
+                    </Button>
+                    <p className="text-xs text-muted-foreground">
+                      {calendarUnavailableMessage}
+                    </p>
+                  </>
+                )}
+              </div>
             </section>
           </aside>
         </div>
