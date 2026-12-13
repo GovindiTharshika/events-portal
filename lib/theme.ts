@@ -2,19 +2,14 @@
  * Light and dark theme for the student portal.
  *
  * The choice lives in localStorage ("light" or "dark"); with nothing stored the
- * portal follows the device. Admin, volunteer, kiosk and the other auth screens
- * have not been restyled yet, so they always render light. The sign-in page has
- * been restyled and follows the theme like the portal.
+ * portal follows the device. The admin console and door check-in follow it
+ * too. The kiosk, the other auth screens and profile setup have not been
+ * restyled yet, so they always render light. The sign-in page has been
+ * restyled and follows the theme like the portal.
  */
 export const THEME_KEY = "sesc-theme";
 
-export const LIGHT_ONLY_PREFIXES = [
-  "/admin",
-  "/volunteer",
-  "/kiosk",
-  "/auth",
-  "/complete-profile",
-];
+export const LIGHT_ONLY_PREFIXES = ["/kiosk", "/auth", "/complete-profile"];
 
 /** Restyled pages inside a light-only prefix. */
 export const THEMED_PATHS = ["/auth/login"];

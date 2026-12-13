@@ -1,9 +1,19 @@
 "use client";
 
 import { useTransition } from "react";
+
+import { cn } from "@/lib/utils";
 import { deleteEventOnServer } from "./actions";
 
-export function DeleteEventButton({ eventId, eventTitle }: { eventId: string; eventTitle: string }) {
+export function DeleteEventButton({
+  eventId,
+  eventTitle,
+  className,
+}: {
+  eventId: string;
+  eventTitle: string;
+  className?: string;
+}) {
   const [isPending, startTransition] = useTransition();
 
   const handleDelete = () => {
@@ -21,11 +31,16 @@ export function DeleteEventButton({ eventId, eventTitle }: { eventId: string; ev
 
   return (
     <button
+      type="button"
       onClick={handleDelete}
       disabled={isPending}
-      className="text-sm font-semibold text-destructive underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+      aria-label={`Delete ${eventTitle}`}
+      className={cn(
+        "text-full transition-opacity hover:opacity-75 disabled:cursor-not-allowed disabled:opacity-50",
+        className,
+      )}
     >
-      {isPending ? "Deleting..." : "Delete"}
+      {isPending ? "Deleting…" : "Delete"}
     </button>
   );
 }

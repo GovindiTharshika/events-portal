@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Download, ScanLine, Search } from "lucide-react";
 
 import { BackLink } from "@/components/back-link";
+import { timeOf } from "@/lib/event-display";
 import { AttendanceToggle } from "./AttendanceToggle";
 
 type LiveRegistrantRow = {
@@ -29,6 +30,7 @@ type Props = {
   initialRows: LiveRegistrantRow[];
 };
 
+/** For the CSV export: plain ASCII that spreadsheets read as a date. */
 function formatTimestamp(iso: string) {
   const d = new Date(iso);
   return new Intl.DateTimeFormat("en", {
@@ -39,6 +41,26 @@ function formatTimestamp(iso: string) {
     hour: "numeric",
     minute: "2-digit",
   }).format(d);
+}
+
+const dayFmt = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Colombo",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/** On screen: "18 Dec 2026 · 2:00 pm" (no commas, which sit wide in tabular figures). */
+function displayTimestamp(iso: string) {
+  return `${dayFmt.format(new Date(iso))} · ${timeOf(iso)}`;
+}
+
+function StatusTag({ status }: { status: string }) {
+  return (
+    <span className={status === "registered" ? "tag text-ink" : "tag"}>
+      <span className="capitalize">{status}</span>
+    </span>
+  );
 }
 
 export function LiveTable({
@@ -172,97 +194,114 @@ export function LiveTable({
       )
     : rows;
   const pct = registrantCount ? Math.round((attendedCount / registrantCount) * 100) : 0;
+  const attendedLabel = isVisit ? "Boarded" : "Checked in";
 
   return (
     <>
-      <div className="enter flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <BackLink href="/admin/events" label="All events" />
-          <span className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-            <span className="h-2 w-2 animate-pulse-live rounded-full bg-brand-orange" />
-            Live · {formatTimestamp(eventStartAt)}
-          </span>
-          <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.04em] text-brand-ink md:text-[34px]">
-            {eventTitle}
-          </h1>
-        </div>
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-          <button
-            onClick={handleExportCSV}
-            disabled={rows.length === 0}
-            className="press inline-flex h-11 items-center justify-center gap-2 rounded-full border border-input bg-white px-5 text-[15px] font-semibold text-brand-ink disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Export CSV
-          </button>
-          {eventType === "onsite" && (
-            <Link
-              href={`/admin/events/${eventId}/scan`}
-              className="press inline-flex h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-[15px] font-bold text-white"
+      <div>
+        <BackLink href="/admin/events" label="All events" />
+        <p className="eyebrow mt-6">
+          Registrants · <span className="tabular">{displayTimestamp(eventStartAt)}</span>
+        </p>
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+          <h1 className="t-xl balance max-w-[20em]">{eventTitle}</h1>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              disabled={rows.length === 0}
+              className="btn-line"
             >
-              <ScanLine className="h-4 w-4" aria-hidden="true" />
-              Open scanner
-            </Link>
-          )}
+              <Download className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              Export CSV
+            </button>
+            {eventType === "onsite" && (
+              <Link href={`/admin/events/${eventId}/scan`} className="btn-fill">
+                <ScanLine className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                Open scanner
+              </Link>
+            )}
+          </div>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-12 gap-y-4 rounded-[20px] bg-white px-5 py-5 md:px-6">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-[13px] text-muted-foreground">{isVisit ? "Boarded" : "Checked in"}</span>
-          <span className="tabular text-[34px] font-extrabold leading-none tracking-[-0.04em] text-brand-ink">
-            {attendedCount}
-            <span className="text-lg font-bold text-subtle"> / {registrantCount}</span>
-          </span>
+      <div className="flex flex-col gap-4">
+        <div className="grid max-w-[620px] grid-cols-3 gap-3">
+          <div className="sbox">
+            <p className="sbox-h">Registered</p>
+            <p className="sbox-n tabular">{registrantCount}</p>
+            <p className="sbox-s">sign-ups</p>
+          </div>
+          <div className="sbox">
+            <p className="sbox-h">{attendedLabel}</p>
+            <p className="sbox-n tabular">{attendedCount}</p>
+            <p className="sbox-s tabular">of {registrantCount}</p>
+          </div>
+          <div className="sbox">
+            <p className="sbox-h">Turnout</p>
+            <p className="sbox-n tabular">{pct}%</p>
+            <p className="sbox-s">so far</p>
+          </div>
         </div>
-        <div className="h-2.5 min-w-[160px] flex-1 overflow-hidden rounded-full bg-line">
-          <div className="h-2.5 animate-grow rounded-full bg-seat-ok transition-[width] duration-500" style={{ width: `${pct}%` }} />
-        </div>
-        <span className="tabular text-[15px] font-bold text-brand-ink">{pct}%</span>
+        <span className="meter max-w-[620px]" aria-hidden="true">
+          <i className="bg-ok" style={{ width: `${pct}%` }} />
+        </span>
+        <p className="flex items-center gap-2.5 text-xs text-mut">
+          <span className="live-dot" aria-hidden="true" />
+          Updates live as people check in
+        </p>
       </div>
 
       {rows.length === 0 ? (
-        <div className="rounded-[20px] bg-white px-6 py-16 text-center">
-          <p className="text-xl font-bold text-brand-ink">No registrations yet</p>
-          <p className="mt-1 text-[15px] text-muted-foreground">New sign-ups appear here in real time.</p>
+        <div className="border-t border-hair pt-10">
+          <p className="t-l">No registrations yet</p>
+          <p className="mt-3 text-sm text-mut">
+            New sign-ups appear here in real time.
+          </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
-          <label className="relative block">
-            <span className="sr-only">Search registrants</span>
-            <Search
-              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={isVisit ? "Search name, email, NIC or phone" : "Search name or email"}
-              className="h-12 w-full rounded-full border border-input bg-white pl-11 pr-4 text-base outline-none transition-[border-color,box-shadow] placeholder:text-subtle focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-brand-tint md:text-[15px]"
-            />
-          </label>
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <label className="relative block w-full sm:max-w-[380px]">
+              <span className="sr-only">Search registrants</span>
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={isVisit ? "Search name, email, NIC or phone" : "Search name or email"}
+                className="inp h-[40px] pl-10 md:text-sm"
+              />
+            </label>
+            <p className="tabular text-xs text-mut" aria-live="polite">
+              {needle ? `${visibleRows.length} of ${rows.length}` : `${rows.length} people`}
+            </p>
+          </div>
 
           {visibleRows.length === 0 ? (
-            <p className="rounded-[20px] bg-white px-6 py-10 text-center text-[15px] text-muted-foreground">
+            <p className="border-t border-hair pt-8 text-sm text-mut">
               No one matches &ldquo;{query.trim()}&rdquo;.
             </p>
           ) : (
             <>
-              {/* Phones: one card per person, check-in toggle within thumb reach */}
-              <ul className="flex flex-col gap-2 md:hidden">
+              {/* Phones: one line per person, check-in button within thumb reach */}
+              <ul className="border-t border-hair md:hidden">
                 {visibleRows.map((row) => (
-                  <li key={row.id} className="flex items-center gap-3 rounded-[18px] bg-white p-4">
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="truncate font-bold text-brand-ink">{row.full_name ?? "—"}</span>
-                      <span className="truncate text-sm text-muted-foreground">{row.email ?? "—"}</span>
+                  <li key={row.id} className="flex items-center gap-4 border-b border-hair py-4">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="truncate font-normal">{row.full_name ?? "—"}</span>
+                      <span className="truncate text-sm text-mut">{row.email ?? "—"}</span>
                       {isVisit && (
-                        <span className="tabular truncate text-[13px] text-seat-low">
+                        <span className="tabular truncate text-xs text-mut">
                           NIC {row.nic_number ?? "not provided"} · {row.phone_number ?? "no phone"}
                         </span>
                       )}
-                      <span className="tabular text-[13px] text-subtle">
-                        <span className="capitalize">{row.status}</span> · {formatTimestamp(row.created_at)}
+                      <span className="tabular text-xs text-faint">
+                        <span className="capitalize">{row.status}</span> · {displayTimestamp(row.created_at)}
                       </span>
                     </div>
                     <AttendanceToggle registrationId={row.id} initialAttended={row.attended} />
@@ -271,47 +310,47 @@ export function LiveTable({
               </ul>
 
               {/* Tablets and desktops: full table */}
-              <div className="hidden overflow-hidden rounded-[20px] bg-white md:block">
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[760px] text-[15px]">
-                    <thead className="text-left text-[13px] text-muted-foreground">
-                      <tr>
-                        <th className="px-5 py-3 font-medium">Name</th>
-                        <th className="px-5 py-3 font-medium">Email</th>
+              <div className="hidden overflow-x-auto md:block">
+                <table className="adm-table min-w-[760px]">
+                  <thead>
+                    <tr>
+                      <th scope="col">Name</th>
+                      <th scope="col">Email</th>
+                      {isVisit && (
+                        <>
+                          <th scope="col">NIC</th>
+                          <th scope="col">Phone</th>
+                        </>
+                      )}
+                      <th scope="col">Registered</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">{isVisit ? "Boarded bus" : "Attended"}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleRows.map((row) => (
+                      <tr key={row.id}>
+                        <td className="font-normal">{row.full_name ?? "—"}</td>
+                        <td className="text-mut">{row.email ?? "—"}</td>
                         {isVisit && (
                           <>
-                            <th className="px-5 py-3 font-medium text-seat-low">NIC</th>
-                            <th className="px-5 py-3 font-medium text-seat-low">Phone</th>
+                            <td className="tabular">{row.nic_number ?? "Not provided"}</td>
+                            <td className="tabular">{row.phone_number ?? "—"}</td>
                           </>
                         )}
-                        <th className="px-5 py-3 font-medium">Registered</th>
-                        <th className="px-5 py-3 font-medium">Status</th>
-                        <th className="px-5 py-3 font-medium">{isVisit ? "Boarded bus" : "Attended"}</th>
+                        <td className="tabular whitespace-nowrap text-mut">
+                          {displayTimestamp(row.created_at)}
+                        </td>
+                        <td>
+                          <StatusTag status={row.status} />
+                        </td>
+                        <td>
+                          <AttendanceToggle registrationId={row.id} initialAttended={row.attended} />
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {visibleRows.map((row) => (
-                        <tr key={row.id} className="border-t border-line transition-colors hover:bg-[#FAFAFB]">
-                          <td className="px-5 py-3 font-bold text-brand-ink">{row.full_name ?? "—"}</td>
-                          <td className="px-5 py-3 text-sm text-muted-foreground">{row.email ?? "—"}</td>
-                          {isVisit && (
-                            <>
-                              <td className="tabular px-5 py-3 text-sm">{row.nic_number ?? "Not provided"}</td>
-                              <td className="tabular px-5 py-3 text-sm">{row.phone_number ?? "—"}</td>
-                            </>
-                          )}
-                          <td className="tabular whitespace-nowrap px-5 py-3 text-sm text-muted-foreground">
-                            {formatTimestamp(row.created_at)}
-                          </td>
-                          <td className="px-5 py-3 text-sm capitalize text-[#3B3F52]">{row.status}</td>
-                          <td className="px-5 py-3">
-                            <AttendanceToggle registrationId={row.id} initialAttended={row.attended} />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </>
           )}

@@ -47,5 +47,5 @@ export const requireAdminOrVolunteer = cache(async () => {
 
   if (!profile?.is_admin && !profile?.is_volunteer) redirect("/events");
 
-  return { supabase, user };
+  return { supabase, user, isAdmin: Boolean(profile?.is_admin) };
 });

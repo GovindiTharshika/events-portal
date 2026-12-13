@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/auth/require-role";
 import { EventForm } from "../../shared/EventForm";
 import { BackLink } from "@/components/back-link";
 
@@ -12,7 +12,7 @@ type PageProps = {
 
 export default async function EditEventPage(props: PageProps) {
   const params = await props.params;
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
 
   const { data, error } = await supabase
     .from("events")
@@ -27,14 +27,16 @@ export default async function EditEventPage(props: PageProps) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1.5">
+    <>
+      <div>
         <BackLink href="/admin/events" label="All events" />
-        <h1 className="text-[32px] font-extrabold tracking-[-0.04em] text-brand-ink md:text-[36px]">Edit event</h1>
-        <p className="text-[15px] text-muted-foreground">Changes go live as soon as you save.</p>
+        <p className="eyebrow mt-6">Edit event</p>
+        <h1 className="t-xl balance max-w-[20em]">{data.title}</h1>
+        <p className="mt-4 text-sm text-mut">
+          Changes go live as soon as you save.
+        </p>
       </div>
       <EventForm initialEvent={data} />
-    </div>
+    </>
   );
 }
-
