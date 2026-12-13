@@ -5,32 +5,54 @@ import { buildTicketQrDataUrl, getTicketCode } from "@/lib/tickets";
 import { cn } from "@/lib/utils";
 import { QrTicketPreview } from "./QrTicketPreview";
 import { CancelRegistrationButton } from "./CancelRegistrationButton";
+import { EventFeedbackButton } from "./EventFeedbackButton";
+
+function isEligibleForFeedback(params: {
+  registrationStatus: string;
+  attended: boolean;
+  eventStatus: string;
+  startAt: string;
+  endAt: string | null;
+  hasSubmittedFeedback: boolean;
+  now: Date;
+}): boolean {
+  if (
+    params.hasSubmittedFeedback ||
+    (params.registrationStatus !== "registered" &&
+      params.registrationStatus !== "confirmed") ||
+    params.attended !== true ||
+    !params.eventStatus ||
+    params.eventStatus === "draft"
+  ) {
+    return false;
+  }
+
+  const endTimeMs = new Date(params.endAt ?? params.startAt).getTime();
+  return Number.isFinite(endTimeMs) && endTimeMs <= params.now.getTime();
+}
 
 type Row = {
   id: string;
   created_at: string;
   event_id: string;
   user_id: string;
+  status: string;
+  attended: boolean;
   events: {
     id: string;
     slug: string;
     title: string;
     type: "onsite" | "virtual" | "industry_visit";
     start_at: string;
-    end_at: string;
+    end_at: string | null;
     location: string | null;
     color_code: string | null;
+    status: string;
   } | null;
 };
 
-function formatDateRange(startIso: string, endIso: string) {
+function formatDateRange(startIso: string, endIso: string | null) {
   const start = new Date(startIso);
-  const end = new Date(endIso);
-
-  const sameDay =
-    start.getFullYear() === end.getFullYear() &&
-    start.getMonth() === end.getMonth() &&
-    start.getDate() === end.getDate();
 
   const dateFormatter = new Intl.DateTimeFormat("en", {
     month: "short",
@@ -42,6 +64,17 @@ function formatDateRange(startIso: string, endIso: string) {
     hour: "numeric",
     minute: "2-digit",
   });
+
+  if (!endIso) {
+    return `${dateFormatter.format(start)} · ${timeFormatter.format(start)}`;
+  }
+
+  const end = new Date(endIso);
+
+  const sameDay =
+    start.getFullYear() === end.getFullYear() &&
+    start.getMonth() === end.getMonth() &&
+    start.getDate() === end.getDate();
 
   if (sameDay) {
     return `${dateFormatter.format(start)} · ${timeFormatter.format(start)} – ${timeFormatter.format(end)}`;
@@ -80,10 +113,10 @@ export default async function MyEventsPage() {
   const { data, error } = (await supabase
     .from("event_registrations")
     .select(
-      "id, created_at, event_id, user_id, events ( id, slug, title, type, start_at, end_at, location, color_code )",
+      "id, created_at, event_id, user_id, status, attended, events ( id, slug, title, type, start_at, end_at, location, color_code, status )",
     )
     .eq("user_id", user.id)
-    .eq("status", "registered")
+    .in("status", ["registered", "confirmed"])
     .order("created_at", { ascending: false })) as {
     data: Row[] | null;
     error: unknown;
@@ -93,6 +126,26 @@ export default async function MyEventsPage() {
     console.error("Error loading my events", error);
   }
 
+  const { data: feedbackRows, error: feedbackError } = await supabase
+    .from("feedback")
+    .select("event_id, rating")
+    .eq("user_id", user.id);
+
+  if (feedbackError) {
+    console.error("Error loading submitted feedback", feedbackError);
+  }
+
+  const feedbackRatingByEventId = new Map<string, number>();
+  for (const feedback of feedbackRows ?? []) {
+    if (
+      typeof feedback.event_id === "string" &&
+      typeof feedback.rating === "number"
+    ) {
+      feedbackRatingByEventId.set(feedback.event_id, feedback.rating);
+    }
+  }
+
+  const now = new Date();
   const rows = data?.filter((row) => row.events !== null) ?? [];
 
   const walletTickets = await Promise.all(
@@ -105,12 +158,26 @@ export default async function MyEventsPage() {
         userId: row.user_id,
         issuedAt: row.created_at,
       });
+      const submittedRating = feedbackRatingByEventId.get(event.id) ?? null;
+      const hasSubmittedFeedback = submittedRating !== null;
+      const eligibleForFeedback = isEligibleForFeedback({
+        registrationStatus: row.status,
+        attended: row.attended,
+        eventStatus: event.status,
+        startAt: event.start_at,
+        endAt: event.end_at,
+        hasSubmittedFeedback,
+        now,
+      });
 
       return {
         row,
         event,
         ticketCode,
         qrDataUrl,
+        submittedRating,
+        hasSubmittedFeedback,
+        showFeedbackAction: eligibleForFeedback || hasSubmittedFeedback,
       };
     }),
   );
@@ -132,7 +199,15 @@ export default async function MyEventsPage() {
         ) : (
           <ul className="flex flex-col gap-3">
             {walletTickets.map((item) => {
-              const { row, event, ticketCode, qrDataUrl } = item;
+              const {
+                row,
+                event,
+                ticketCode,
+                qrDataUrl,
+                submittedRating,
+                hasSubmittedFeedback,
+                showFeedbackAction,
+              } = item;
 
               const accentColor =
                 event.color_code &&
@@ -213,6 +288,14 @@ export default async function MyEventsPage() {
                         </p>
                       )}
                     </Link>
+                    {showFeedbackAction && (
+                      <EventFeedbackButton
+                        eventId={event.id}
+                        eventTitle={event.title}
+                        initiallySubmitted={hasSubmittedFeedback}
+                        initialRating={submittedRating}
+                      />
+                    )}
                     <CancelRegistrationButton
                       registrationId={row.id}
                       eventTitle={event.title}
