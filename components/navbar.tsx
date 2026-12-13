@@ -1,23 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { BrandMark } from "@/components/brand-mark";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
 
 type SessionInfo = {
-  email: string;
   name: string;
   isAdmin: boolean;
   isVolunteer: boolean;
@@ -38,9 +29,32 @@ export function usesPortalChrome(pathname: string | null) {
   );
 }
 
+/** The SESC monogram, with a light-stroke version for the dark theme. */
+export function SescLogo() {
+  return (
+    <span className="relative block h-5 w-[33px] shrink-0">
+      <Image
+        src="/brand/sesc-mark.png"
+        alt=""
+        width={240}
+        height={145}
+        priority
+        className="h-5 w-auto dark:hidden"
+      />
+      <Image
+        src="/brand/sesc-mark-dark.png"
+        alt=""
+        width={240}
+        height={145}
+        priority
+        className="hidden h-5 w-auto dark:block"
+      />
+    </span>
+  );
+}
+
 export function Navbar() {
-  const pathname = usePathname();
-  const router = useRouter();
+  const pathname = usePathname() ?? "/";
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -73,7 +87,6 @@ export function Navbar() {
         "Student";
 
       setSession({
-        email: user.email ?? "",
         name,
         isAdmin: Boolean(profile?.is_admin),
         isVolunteer: Boolean(profile?.is_volunteer),
@@ -94,113 +107,73 @@ export function Navbar() {
 
   if (
     !usesPortalChrome(pathname) ||
-    pathname?.startsWith("/auth") ||
-    pathname?.startsWith("/complete-profile")
+    pathname.startsWith("/auth") ||
+    pathname.startsWith("/complete-profile")
   )
     return null;
 
-  const logout = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/auth/login");
-  };
-
   const links = [
-    { href: "/events", label: "Events", active: pathname?.startsWith("/events") },
+    { href: "/events", label: "Events", active: pathname.startsWith("/events") },
     {
       href: "/my-events",
       label: "My Events",
-      active: pathname?.startsWith("/my-events"),
+      active: pathname.startsWith("/my-events"),
     },
   ];
+  if (session?.isAdmin) {
+    links.push({ href: "/admin/events", label: "Admin", active: false });
+  }
+  if (session?.isAdmin || session?.isVolunteer) {
+    links.push({ href: "/volunteer", label: "Check-in", active: false });
+  }
 
-  if (pathname === "/kiosk") return null;
+  const onAccount = pathname.startsWith("/settings");
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75">
-      <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center gap-7 px-4 md:h-[68px] md:px-6">
-        <BrandMark />
-
-        <nav
-          aria-label="Main"
-          className="hidden items-center gap-1 text-[15px] font-medium text-muted-foreground md:flex"
+    <header className="relative z-40 border-b border-hair bg-canvas">
+      <div className="wrap flex h-16 items-center gap-10 md:h-[68px]">
+        <Link
+          href="/"
+          aria-label="SESC Events, home"
+          className="inline-flex shrink-0 items-center gap-2.5 text-sm font-medium"
         >
+          <SescLogo />
+          <span>
+            SESC <span className="font-light">Events</span>
+          </span>
+        </Link>
+
+        <nav aria-label="Main" className="mr-auto hidden gap-7 text-sm md:flex">
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className={cn(
-                "rounded-lg px-3 py-2 transition-colors hover:text-brand-ink",
-                link.active && "bg-muted text-brand-ink",
-              )}
+              aria-current={link.active ? "page" : undefined}
+              className="nav-a"
             >
               {link.label}
             </Link>
           ))}
-          {session?.isAdmin && (
-            <Link
-              href="/admin/events"
-              className="rounded-lg px-3 py-2 transition-colors hover:text-brand-ink"
-            >
-              Admin
-            </Link>
-          )}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-5 text-sm md:ml-0">
+          <ThemeToggle />
           {!loaded ? (
-            <span className="skeleton h-9 w-9 rounded-full" aria-hidden="true" />
+            <span className="skeleton h-8 w-8 rounded-full" aria-hidden="true" />
           ) : session ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                aria-label="Account menu"
-                className="press flex h-9 w-9 items-center justify-center rounded-full bg-muted text-[13px] font-bold text-brand-ink outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {initialsOf(session.name)}
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="w-60 rounded-2xl border-line p-1.5"
-              >
-                <DropdownMenuLabel className="flex flex-col gap-0.5 px-2.5 py-2">
-                  <span className="truncate text-sm font-bold">
-                    {session.name}
-                  </span>
-                  <span className="truncate text-xs font-normal text-muted-foreground">
-                    {session.email}
-                  </span>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">
-                  <Link href="/my-events">My Events</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">
-                  <Link href="/settings">Account settings</Link>
-                </DropdownMenuItem>
-                {session.isAdmin && (
-                  <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">
-                    <Link href="/admin/events">Admin console</Link>
-                  </DropdownMenuItem>
-                )}
-                {(session.isVolunteer || session.isAdmin) && (
-                  <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">
-                    <Link href="/volunteer">Door check-in</Link>
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onSelect={logout}
-                  className="rounded-lg px-2.5 py-2 text-destructive focus:text-destructive"
-                >
-                  Sign out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
             <Link
-              href="/auth/login"
-              className="press inline-flex h-10 items-center rounded-full bg-brand px-[18px] text-sm font-semibold text-white"
+              href="/settings"
+              aria-label="Account"
+              title="Account"
+              aria-current={onAccount ? "page" : undefined}
+              className="inline-flex items-center"
             >
+              <span className="av" aria-hidden="true">
+                {initialsOf(session.name)}
+              </span>
+            </Link>
+          ) : (
+            <Link href="/auth/login" className="chip h-8 px-3">
               Sign in
             </Link>
           )}

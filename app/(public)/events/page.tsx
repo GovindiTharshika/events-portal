@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
+import { SplitTitle } from "@/components/motion/split-title";
 import { createClient } from "@/lib/supabase/server";
 import { upcomingOnly } from "@/lib/event-display";
 import { EventsExplorer, type Event } from "./EventsExplorer";
-import { EventsGridSkeleton } from "./loading";
+import { EventsListSkeleton } from "./loading";
 
 async function getData() {
   const supabase = await createClient();
@@ -13,7 +14,7 @@ async function getData() {
     supabase
       .from("events")
       .select(
-        "id, slug, title, type, start_at, end_at, color_code, flyer_image_url, location",
+        "id, slug, title, type, start_at, end_at, color_code, flyer_image_url, location, capacity",
       )
       .eq("status", "published")
       .order("start_at", { ascending: true }),
@@ -43,17 +44,20 @@ export default async function EventsPage() {
 
   return (
     <main className="flex flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-20 pt-8 md:px-6 md:pt-14">
-        <header className="enter flex flex-wrap items-end justify-between gap-3">
-          <h1 className="text-[44px] font-extrabold leading-none tracking-tightest text-brand-ink md:text-[60px]">
-            Events
-          </h1>
-          <p className="tabular text-[15px] text-muted-foreground">
-            <b className="text-brand-ink">{upcomingCount}</b> upcoming
+      <div className="wrap pb-24 pt-10 md:pt-[52px]">
+        <header className="mb-10 grid grid-cols-12 items-end gap-x-5 gap-y-5 md:mb-12">
+          <div className="col-span-12 md:col-span-8">
+            <p className="eyebrow">SESC Events</p>
+            <SplitTitle as="h1" mode="intro" className="t-2xl balance max-w-[8em]">
+              Workshops, talks and industry visits
+            </SplitTitle>
+          </div>
+          <p className="enter tabular col-span-12 text-sm text-mut md:col-span-4 md:text-right">
+            <span className="text-ink">{upcomingCount}</span> upcoming
           </p>
         </header>
 
-        <Suspense fallback={<EventsGridSkeleton />}>
+        <Suspense fallback={<EventsListSkeleton />}>
           <EventsExplorer events={events} registeredIds={registeredIds} />
         </Suspense>
       </div>

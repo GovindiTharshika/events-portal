@@ -1,92 +1,99 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
-import { BrandMark } from "@/components/brand-mark";
+import { FlyerCard } from "@/components/event-card";
 import { LoginForm } from "@/components/login-form";
+import { SplitTitle } from "@/components/motion/split-title";
+import { SescLogo } from "@/components/navbar";
+import { SiteFooter } from "@/components/site-footer";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { createClient } from "@/lib/supabase/server";
-import {
-  type EventSummary,
-  coverColors,
-  dayOf,
-  monthOf,
-} from "@/lib/event-display";
+import { type EventSummary } from "@/lib/event-display";
 
-const fallbackTiles = [
-  { title: "Workshops", bg: "#FFFFFF", fg: "#253171" },
-  { title: "Industry visits", bg: "#F6E7CF", fg: "#7A4A0B" },
-  { title: "Hackathons", bg: "#DDF1E6", fg: "#14532D" },
-  { title: "Tech talks", bg: "#F8E1E7", fg: "#8A1C3B" },
-];
-
-async function UpcomingTiles() {
+/** A few upcoming flyers, so people see what signing in is for. */
+async function ComingUp() {
   const supabase = await createClient();
+  const nowIso = new Date().toISOString();
   const { data } = await supabase
     .from("events")
     .select("id, slug, title, type, start_at, end_at, location, color_code, flyer_image_url")
     .eq("status", "published")
-    .gte("start_at", new Date().toISOString())
+    .gte("start_at", nowIso)
     .order("start_at", { ascending: true })
-    .limit(4);
+    .limit(3);
 
   const events = (data ?? []) as EventSummary[];
-  const tiles =
-    events.length >= 2
-      ? events.map((e) => {
-          const c = coverColors(e);
-          // keep the tiles readable on the indigo panel
-          const onIndigo = c.bg.toLowerCase() === "#253171";
-          return {
-            title: e.title,
-            date: `${dayOf(e.start_at)} ${monthOf(e.start_at)}`,
-            bg: onIndigo ? "#FFFFFF" : c.bg,
-            fg: onIndigo ? "#253171" : c.fg,
-          };
-        })
-      : fallbackTiles.map((t) => ({ ...t, date: "SESC" }));
+  if (events.length === 0) return null;
 
   return (
-    <div className="grid max-w-[520px] grid-cols-2 gap-4">
-      {tiles.map((t, i) => (
-        <div
-          key={t.title + i}
-          className="enter flex aspect-[4/3] flex-col justify-between rounded-[18px] p-4"
-          style={
-            {
-              "--d": `${40 + i * 80}ms`,
-              backgroundColor: t.bg,
-              color: t.fg,
-              marginTop: i === 1 ? 40 : i === 2 ? -40 : 0,
-            } as React.CSSProperties
-          }
-        >
-          <b className="tabular text-sm">{t.date}</b>
-          <span className="line-clamp-3 text-[22px] font-extrabold leading-[1.05] tracking-[-0.03em]">
-            {t.title}
-          </span>
-        </div>
-      ))}
+    <div className="mt-12">
+      <p className="mb-[18px] text-sm">Coming up</p>
+      <div className="grid max-w-[560px] grid-cols-2 gap-4 sm:grid-cols-3">
+        {events.map((event, i) => (
+          <FlyerCard
+            key={event.id}
+            event={event}
+            className={i === 2 ? "enter hidden sm:flex" : "enter"}
+            style={{ "--d": `${240 + i * 70}ms` } as React.CSSProperties}
+          />
+        ))}
+      </div>
     </div>
   );
 }
 
 export default function Page() {
   return (
-    <div className="flex min-h-svh w-full flex-col md:flex-row">
-      <aside className="flex flex-col justify-between gap-10 overflow-hidden bg-brand p-6 md:min-h-svh md:flex-[1.1] md:p-10">
-        <BrandMark inverted />
-        <div className="hidden md:block">
-          <Suspense fallback={<div className="h-[340px]" />}>
-            <UpcomingTiles />
+    <main className="flex min-h-svh flex-col">
+      <header className="border-b border-hair">
+        <div className="wrap flex h-16 items-center gap-6 md:h-[68px]">
+          <Link
+            href="/"
+            aria-label="SESC Events, home"
+            className="inline-flex shrink-0 items-center gap-2.5 text-sm font-medium"
+          >
+            <SescLogo />
+            <span>
+              SESC <span className="font-light">Events</span>
+            </span>
+          </Link>
+          <div className="ml-auto flex items-center gap-5 text-sm">
+            <ThemeToggle />
+            <Link href="/events" className="nav-a max-[480px]:hidden">
+              Browse events
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <section className="wrap grid flex-1 grid-cols-12 items-center gap-x-5 gap-y-14 pb-24 pt-10 md:pt-14">
+        <div className="col-span-12 self-center lg:col-span-6">
+          <p className="eyebrow">Sign in</p>
+          <SplitTitle as="h1" mode="intro" className="t-2xl balance max-w-[8em]">
+            Your tickets, in one place
+          </SplitTitle>
+          <p
+            className="enter mt-7 max-w-[38ch] text-sm leading-[1.45] text-mut"
+            style={{ "--d": "160ms" } as React.CSSProperties}
+          >
+            Register for workshops, talks and industry visits in one tap. Your
+            tickets and QR codes wait for you in My Events.
+          </p>
+          <div className="hidden md:block">
+            <Suspense fallback={null}>
+              <ComingUp />
+            </Suspense>
+          </div>
+        </div>
+
+        <div className="col-span-12 sm:col-span-10 md:col-span-8 lg:col-start-8 lg:col-end-13">
+          <Suspense fallback={<div className="skeleton h-[340px] rounded-xl" />}>
+            <LoginForm className="enter" style={{ "--d": "120ms" } as React.CSSProperties} />
           </Suspense>
         </div>
-        <span className="hidden text-sm text-[#C9CEEA] md:block">
-          Software Engineering Students&apos; Community · SLIIT
-        </span>
-      </aside>
-      <div className="flex flex-1 items-start justify-center px-5 py-10 md:items-center md:px-8">
-        <Suspense>
-          <LoginForm className="enter" />
-        </Suspense>
-      </div>
-    </div>
+      </section>
+
+      <SiteFooter />
+    </main>
   );
 }

@@ -12,13 +12,13 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
+        sans: ["var(--font-visuelt)", "system-ui", "sans-serif"],
       },
       colors: {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: {
-          DEFAULT: "hsl(var(--card))",
+          DEFAULT: "hsl(var(--card-hsl))",
           foreground: "hsl(var(--card-foreground))",
         },
         popover: {
@@ -63,6 +63,25 @@ export default {
           low: "#B45309",
           full: "#B42318",
         },
+        // portal tokens: follow light and dark through the CSS variables in globals.css
+        ink: "rgb(var(--ink) / <alpha-value>)",
+        mut: "rgb(var(--mut) / <alpha-value>)",
+        faint: "rgb(var(--faint) / <alpha-value>)",
+        hair: "rgb(var(--line) / <alpha-value>)",
+        hair2: "rgb(var(--line2) / <alpha-value>)",
+        edge: "rgb(var(--edge) / <alpha-value>)",
+        soft: "rgb(var(--soft) / <alpha-value>)",
+        panel: "rgb(var(--card) / <alpha-value>)",
+        canvas: "rgb(var(--bg) / <alpha-value>)",
+        ind: {
+          DEFAULT: "rgb(var(--ind) / <alpha-value>)",
+          soft: "rgb(var(--ind-soft) / <alpha-value>)",
+        },
+        link: "rgb(var(--link) / <alpha-value>)",
+        live: "rgb(var(--live) / <alpha-value>)",
+        ok: "rgb(var(--ok) / <alpha-value>)",
+        low: "rgb(var(--low) / <alpha-value>)",
+        full: "rgb(var(--full) / <alpha-value>)",
       },
       borderRadius: {
         lg: "var(--radius)",

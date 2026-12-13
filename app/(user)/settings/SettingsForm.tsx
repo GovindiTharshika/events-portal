@@ -3,9 +3,6 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { updateProfileSettings } from "./actions";
 import type { UpdateProfileSettingsResult } from "./schema";
 
@@ -48,33 +45,12 @@ export function SettingsForm({ initialFullName, initialPhoneNumber }: Props) {
     !result;
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-      {showBanner && result.ok && (
-        <p
-          role="status"
-          className="animate-pop rounded-2xl bg-[#E9F5EC] px-4 py-3 text-sm font-semibold text-seat-ok"
-        >
-          {result.message}
-        </p>
-      )}
-      {showBanner && !result.ok && (
-        <p
-          role="alert"
-          className="animate-pop rounded-2xl bg-[#FDECEC] px-4 py-3 text-sm font-medium text-[#8A1C1C]"
-        >
-          {result.message}{" "}
-          {result.code === "NOT_AUTHENTICATED" && (
-            <Link href="/auth/login" className="font-semibold underline">
-              Sign in
-            </Link>
-          )}
-        </p>
-      )}
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="full_name">Full name</Label>
-        <Input
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col">
+      <div className="fld">
+        <label htmlFor="full_name">Full name</label>
+        <input
           id="full_name"
+          className="inp"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
           autoComplete="name"
@@ -83,16 +59,17 @@ export function SettingsForm({ initialFullName, initialPhoneNumber }: Props) {
           aria-describedby={nameError ? "full_name-error" : undefined}
         />
         {nameError && (
-          <p id="full_name-error" className="text-sm font-medium text-destructive">
+          <p id="full_name-error" className="f-err">
             {nameError}
           </p>
         )}
       </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="phone_number">Phone number</Label>
-        <Input
+      <div className="fld">
+        <label htmlFor="phone_number">Phone number</label>
+        <input
           id="phone_number"
+          className="inp tabular"
           type="tel"
           value={phoneNumber}
           onChange={(e) => setPhoneNumber(e.target.value)}
@@ -104,24 +81,40 @@ export function SettingsForm({ initialFullName, initialPhoneNumber }: Props) {
           aria-describedby={phoneError ? "phone_number-error" : "phone_number-help"}
         />
         {phoneError ? (
-          <p id="phone_number-error" className="text-sm font-medium text-destructive">
+          <p id="phone_number-error" className="f-err">
             {phoneError}
           </p>
         ) : (
-          <p id="phone_number-help" className="text-[13px] text-subtle">
+          <p id="phone_number-help" className="text-xs text-faint">
             Used by organisers to reach you about events you register for.
           </p>
         )}
       </div>
 
-      <Button
-        type="submit"
-        size="lg"
-        disabled={isPending || unchanged}
-        className="mt-1 w-full sm:w-auto sm:self-end"
-      >
-        {isPending ? "Saving…" : "Save changes"}
-      </Button>
+      <div className="mt-3.5 flex flex-wrap items-center gap-x-[18px] gap-y-3">
+        <button
+          type="submit"
+          disabled={isPending || unchanged}
+          className="btn-fill h-[46px] min-w-[160px] px-[22px]"
+        >
+          {isPending ? "Saving…" : "Save changes"}
+        </button>
+        {showBanner && result.ok && (
+          <p role="status" className="animate-fade-in text-sm text-mut">
+            Saved <span className="text-ok">✓</span>
+          </p>
+        )}
+        {showBanner && !result.ok && (
+          <p role="alert" className="animate-fade-in text-sm text-full">
+            {result.message}{" "}
+            {result.code === "NOT_AUTHENTICATED" && (
+              <Link href="/auth/login" className="lnk text-sm">
+                Sign in
+              </Link>
+            )}
+          </p>
+        )}
+      </div>
     </form>
   );
 }

@@ -13,6 +13,7 @@ export type EventSummary = {
   location: string | null;
   color_code: string | null;
   flyer_image_url: string | null;
+  capacity?: number | null;
 };
 
 const TZ = "Asia/Colombo";
@@ -88,6 +89,42 @@ export function coverColors(event: Pick<EventSummary, "type" | "color_code">) {
   }
   return TYPE_COVERS[event.type] ?? TYPE_COVERS.onsite;
 }
+
+const TYPE_FLYERS: Record<EventType, { bg: string; ink: string; accent: string }> = {
+  onsite: { bg: "#253171", ink: "#FFFFFF", accent: "#8A94DC" },
+  virtual: { bg: "#DCEBFB", ink: "#173B66", accent: "#7FB2E5" },
+  industry_visit: { bg: "#F6E7CF", ink: "#7A4A0B", accent: "#E2B672" },
+};
+
+/** Colours for a drawn stand-in flyer: the admin's colour if set, else one per type. */
+export function flyerPalette(event: Pick<EventSummary, "type" | "color_code">) {
+  const code = event.color_code?.trim();
+  if (code && HEX.test(code)) {
+    const { bg, fg } = coverColors(event);
+    return { bg, ink: fg, accent: fg === "#FFFFFF" ? "rgba(255,255,255,.28)" : "rgba(17,19,34,.16)" };
+  }
+  return TYPE_FLYERS[event.type] ?? TYPE_FLYERS.onsite;
+}
+
+/** Whether an event is on right now. */
+export function isLive(
+  event: Pick<EventSummary, "start_at" | "end_at">,
+  now = Date.now(),
+) {
+  const start = new Date(event.start_at).getTime();
+  const end = event.end_at ? new Date(event.end_at).getTime() : start;
+  return start <= now && now < end;
+}
+
+/** "YYYY-MM-DD" in Sri Lanka time, for grouping events by day. */
+const isoDayFmt = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TZ,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+export const dayKey = (iso: string | Date) =>
+  isoDayFmt.format(typeof iso === "string" ? new Date(iso) : iso);
 
 export function isPast(event: Pick<EventSummary, "start_at" | "end_at">) {
   return new Date(event.end_at ?? event.start_at).getTime() < Date.now();

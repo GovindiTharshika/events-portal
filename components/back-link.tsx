@@ -21,11 +21,15 @@ export function BackLink({
     <Link
       href={href}
       className={cn(
-        "-ml-2 inline-flex h-10 items-center gap-1.5 self-start rounded-full px-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "group -ml-1 inline-flex h-10 items-center gap-2 self-start px-1 text-sm text-mut transition-colors hover:text-ink",
         className,
       )}
     >
-      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+      <ArrowLeft
+        className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5"
+        strokeWidth={1.5}
+        aria-hidden="true"
+      />
       {label}
     </Link>
   );

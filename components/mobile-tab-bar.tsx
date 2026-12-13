@@ -32,10 +32,10 @@ export function MobileTabBar() {
 
   return (
     <>
-      <div className="h-[84px] md:hidden" aria-hidden="true" />
+      <div className="h-[76px] md:hidden" aria-hidden="true" />
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-line bg-white/95 pb-[max(env(safe-area-inset-bottom),12px)] pt-1.5 backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-hair bg-canvas/95 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 backdrop-blur md:hidden"
       >
         {tabs.map(({ href, label, icon: Icon, match }) => {
           const active = match(pathname);
@@ -45,21 +45,15 @@ export function MobileTabBar() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex flex-col items-center gap-1 py-1.5 text-xs",
-                active
-                  ? "font-bold text-brand"
-                  : "font-medium text-muted-foreground",
+                "flex flex-col items-center gap-1 py-1 text-xs transition-colors",
+                active ? "text-ink" : "text-mut",
               )}
             >
-              <span
-                className={cn(
-                  "flex h-[30px] w-14 items-center justify-center rounded-full transition-colors",
-                  active && "bg-brand-tint",
-                )}
-              >
-                <Icon className="h-[21px] w-[21px]" strokeWidth={1.9} />
+              <Icon className="h-5 w-5" strokeWidth={1.4} aria-hidden="true" />
+              <span className="flex items-center gap-1.5">
+                {active && <span className="slash flex" aria-hidden="true" />}
+                {label}
               </span>
-              {label}
             </Link>
           );
         })}

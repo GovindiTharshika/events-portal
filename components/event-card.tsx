@@ -1,19 +1,22 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import {
   type EventSummary,
-  coverColors,
   dayOf,
+  flyerPalette,
   monthOf,
   placeOf,
+  shortDate,
   timeOf,
   typeLabel,
   weekdayOf,
 } from "@/lib/event-display";
 
-export function DateBadge({
+/** Date stamp in a thin outlined box: weekday on top, day and month below. */
+export function Stamp({
   iso,
   className,
 }: {
@@ -21,57 +24,135 @@ export function DateBadge({
   className?: string;
 }) {
   return (
-    <span
-      className={cn(
-        "tabular flex flex-col items-center rounded-[10px] bg-white px-2.5 py-1.5 leading-[1.05] text-brand-ink",
-        className,
-      )}
-    >
-      <b className="text-[19px] font-extrabold">{dayOf(iso)}</b>
-      <span className="text-[11px] font-semibold text-muted-foreground">
-        {monthOf(iso)}
-      </span>
+    <span className={cn("stamp tabular", className)} aria-hidden="true">
+      <span className="stamp-h">{weekdayOf(iso)}</span>
+      <span className="stamp-n">{dayOf(iso)}</span>
+      <span className="stamp-s">{monthOf(iso).toLowerCase()}</span>
     </span>
   );
 }
 
-/** Flyer image if there is one, otherwise a soft colour cover with the title. */
-export function EventCover({
+function hash(value: string) {
+  let h = 0;
+  for (let i = 0; i < value.length; i++) h = (h * 31 + value.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
+function wrapWords(text: string, max: number) {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/)) {
+    const next = line ? `${line} ${word}` : word;
+    if (next.length > max && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = next;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/**
+ * Stand-in flyer drawn from the event itself, for events that don't have an
+ * uploaded flyer yet: a circle or a big date numeral, with the SESC slashes.
+ */
+export function FlyerArt({ event }: { event: EventSummary }) {
+  const { bg, ink, accent } = flyerPalette(event);
+  const variant = hash(event.id) % 2;
+  const bars = (
+    <g fill={ink} transform="translate(300 34) skewX(-32)">
+      <rect width="9" height="30" />
+      <rect x="17" width="9" height="30" />
+      <rect x="34" width="9" height="30" />
+    </g>
+  );
+  const venue = placeOf(event).split(",")[0];
+
+  return (
+    <svg
+      viewBox="0 0 400 500"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+      focusable="false"
+      className="absolute inset-0 h-full w-full"
+      style={{ fontFamily: "var(--font-visuelt), system-ui, sans-serif" }}
+    >
+      <rect width="400" height="500" fill={bg} />
+      {variant === 0 ? (
+        <>
+          <circle cx="318" cy="372" r="168" fill={accent} opacity="0.6" />
+          {bars}
+          <text fontSize="44" fontWeight="500" letterSpacing="-1.6" fill={ink}>
+            {wrapWords(event.title, 13)
+              .slice(0, 4)
+              .map((line, i) => (
+                <tspan key={i} x="32" y={128 + i * 46}>
+                  {line}
+                </tspan>
+              ))}
+          </text>
+        </>
+      ) : (
+        <>
+          <text
+            x="22"
+            y="262"
+            fontSize="236"
+            fontWeight="200"
+            letterSpacing="-14"
+            fill={accent}
+          >
+            {Number(dayOf(event.start_at))}
+          </text>
+          {bars}
+          <text fontSize="34" fontWeight="500" letterSpacing="-1.1" fill={ink}>
+            {wrapWords(event.title, 17)
+              .slice(0, 3)
+              .map((line, i) => (
+                <tspan key={i} x="32" y={318 + i * 37}>
+                  {line}
+                </tspan>
+              ))}
+          </text>
+        </>
+      )}
+      <text x="32" y="58" fontSize="15" fontWeight="400" fill={ink}>
+        SESC · {typeLabel(event.type)}
+      </text>
+      <line x1="32" x2="368" y1="432" y2="432" stroke={ink} strokeOpacity="0.35" />
+      <text x="32" y="464" fontSize="16" fontWeight="500" fill={ink}>
+        {shortDate(event.start_at)} · {timeOf(event.start_at)}
+      </text>
+      <text
+        x="368"
+        y="464"
+        textAnchor="end"
+        fontSize="15"
+        fill={ink}
+        fillOpacity="0.8"
+      >
+        {venue.length > 22 ? `${venue.slice(0, 21)}…` : venue}
+      </text>
+    </svg>
+  );
+}
+
+/** The event's flyer at 4:5, or the drawn stand-in when none was uploaded. */
+export function Flyer({
   event,
   className,
-  titleClassName,
-  sizes = "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw",
+  sizes = "(min-width: 1000px) 25vw, 50vw",
   priority = false,
-  fit = "cover",
-  children,
 }: {
   event: EventSummary;
   className?: string;
-  titleClassName?: string;
   sizes?: string;
   priority?: boolean;
-  /** "contain" shows the whole flyer (detail page); "cover" fills the card. */
-  fit?: "cover" | "contain";
-  children?: React.ReactNode;
 }) {
-  const colors = coverColors(event);
-
   return (
-    <div
-      className={cn("relative overflow-hidden", className)}
-      style={{ backgroundColor: colors.bg, color: colors.fg }}
-    >
-      {event.flyer_image_url && fit === "contain" && (
-        <Image
-          src={event.flyer_image_url}
-          alt=""
-          fill
-          sizes="10vw"
-          unoptimized
-          aria-hidden="true"
-          className="scale-125 object-cover opacity-60 blur-2xl"
-        />
-      )}
+    <span className={cn("flyer-img", className)}>
       {event.flyer_image_url ? (
         <Image
           src={event.flyer_image_url}
@@ -80,93 +161,91 @@ export function EventCover({
           sizes={sizes}
           priority={priority}
           unoptimized
-          className={cn(
-            "cover-zoom",
-            fit === "contain" ? "object-contain" : "object-cover object-top",
-          )}
+          className="object-cover object-top"
         />
       ) : (
-        <div className="cover-zoom absolute inset-0 flex origin-bottom-left flex-col justify-end p-4">
-          <span
-            className={cn(
-              "line-clamp-3 max-w-[90%] text-[24px] font-extrabold leading-[1.04] tracking-display",
-              titleClassName,
-            )}
-          >
-            {event.title}
-          </span>
-        </div>
+        <FlyerArt event={event} />
       )}
-      {children}
-    </div>
+    </span>
   );
 }
 
-export function EventCard({
+/** A flyer in a thin outlined card with its title and date underneath. */
+export function FlyerCard({
   event,
-  registered = false,
-  full = false,
-  delay = 0,
+  className,
+  style,
 }: {
   event: EventSummary;
-  registered?: boolean;
-  full?: boolean;
-  delay?: number;
+  className?: string;
+  style?: React.CSSProperties;
 }) {
   return (
     <Link
       href={`/events/${event.slug}`}
-      className="card-lift enter group flex flex-col gap-3.5 rounded-[18px] focus-visible:outline-offset-4"
-      style={{ "--d": `${delay}ms` } as React.CSSProperties}
+      className={cn("fc", className)}
+      style={style}
     >
-      <EventCover event={event} className="aspect-[4/3] rounded-[18px]">
-        <DateBadge iso={event.start_at} className="absolute left-3.5 top-3.5" />
-        {registered ? (
-          <span className="absolute right-3.5 top-3.5 rounded-full bg-white px-2.5 py-1.5 text-xs font-bold text-seat-ok">
-            Registered
-          </span>
-        ) : full ? (
-          <span className="absolute right-3.5 top-3.5 rounded-full bg-brand-ink px-2.5 py-1.5 text-xs font-bold text-white">
-            Full
-          </span>
-        ) : null}
-      </EventCover>
-      <div className="flex flex-col gap-1 px-0.5">
-        <span className="text-[13px] font-semibold text-subtle">
-          {typeLabel(event.type)}
+      <Flyer event={event} />
+      <span className="fc-cap">
+        <span className="fc-t">{event.title}</span>
+        <span className="tabular shrink-0 whitespace-nowrap text-xs text-mut">
+          {shortDate(event.start_at)}
         </span>
-        <span className="text-[17px] font-bold leading-snug tracking-[-0.02em] text-brand-ink">
-          {event.title}
-        </span>
-        <span className="tabular text-sm text-muted-foreground">
-          {weekdayOf(event.start_at)} · {timeOf(event.start_at)} ·{" "}
-          {placeOf(event)}
-        </span>
-      </div>
+      </span>
     </Link>
   );
 }
 
-export function SectionHeading({
-  title,
-  count,
-  action,
+/** Small status pill used in lists: registered, online, past. */
+export function EventTag({
+  event,
+  registered,
 }: {
-  title: string;
-  count?: number;
-  action?: React.ReactNode;
+  event: EventSummary;
+  registered?: boolean;
+}) {
+  if (registered) return <span className="tag text-ink">Registered</span>;
+  if (event.type === "virtual") return <span className="tag">Online</span>;
+  if (event.type === "industry_visit") return <span className="tag">Visit</span>;
+  return null;
+}
+
+/** One line of the events list: stamp, flyer thumbnail, title, time, seats. */
+export function EventRow({
+  event,
+  registered = false,
+  past = false,
+}: {
+  event: EventSummary;
+  registered?: boolean;
+  past?: boolean;
 }) {
   return (
-    <div className="mb-6 flex items-baseline justify-between gap-4">
-      <h2 className="text-[26px] font-extrabold tracking-[-0.03em] text-brand-ink md:text-[28px]">
-        {title}
-        {typeof count === "number" && (
-          <span className="tabular ml-2 font-semibold text-subtle">
-            {count}
-          </span>
+    <Link
+      href={`/events/${event.slug}`}
+      className={cn("ev-row", past && "text-mut")}
+    >
+      <Stamp iso={event.start_at} />
+      <Flyer event={event} className="fth" sizes="44px" />
+      <span className="flex min-w-0 flex-col gap-1.5">
+        <span className="text-[17px] leading-tight tracking-[-0.01em] md:text-lg">
+          {event.title}
+        </span>
+        <span className="truncate text-sm text-mut">
+          {typeLabel(event.type)} · {placeOf(event)}
+          <span className="r-meta hidden"> · {timeOf(event.start_at)}</span>
+        </span>
+      </span>
+      <span className="r-time tabular text-sm">{timeOf(event.start_at)}</span>
+      <span className="r-seat flex justify-end">
+        {past ? (
+          <span className="tag">Ended</span>
+        ) : (
+          <EventTag event={event} registered={registered} />
         )}
-      </h2>
-      {action}
-    </div>
+      </span>
+      <ArrowRight className="go h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+    </Link>
   );
 }

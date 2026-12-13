@@ -1,19 +1,24 @@
 import { notFound } from "next/navigation";
-import { Info } from "lucide-react";
 
-import { DateBadge, EventCover } from "@/components/event-card";
+import { BackLink } from "@/components/back-link";
+import { Flyer } from "@/components/event-card";
+import { SplitTitle } from "@/components/motion/split-title";
 import { SiteFooter } from "@/components/site-footer";
 import { createClient } from "@/lib/supabase/server";
 import {
   type EventSummary,
+  dayOf,
+  isLive,
   isPast,
   longDate,
+  monthOf,
   placeOf,
+  timeOf,
   timeRange,
   typeLabel,
+  weekdayOf,
 } from "@/lib/event-display";
 import { EventRegistrationSection } from "./EventRegistrationSection";
-import { BackLink } from "@/components/back-link";
 
 type Event = EventSummary & {
   description: string;
@@ -25,11 +30,20 @@ type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
-const typeAccent: Record<Event["type"], string> = {
-  onsite: "text-brand",
-  virtual: "text-[#0F766E]",
-  industry_visit: "text-seat-low",
-};
+function duration(startIso: string, endIso: string | null) {
+  if (!endIso) return "";
+  const minutes = Math.round(
+    (new Date(endIso).getTime() - new Date(startIso).getTime()) / 60000,
+  );
+  if (minutes <= 0) return "";
+  if (minutes >= 24 * 60) {
+    const days = Math.round(minutes / (24 * 60));
+    return `${days} ${days === 1 ? "day" : "days"}`;
+  }
+  if (minutes < 60) return `${minutes} min`;
+  const hours = minutes / 60;
+  return `${Number.isInteger(hours) ? hours : hours.toFixed(1)} h`;
+}
 
 export default async function EventDetailPage(props: PageProps) {
   const params = await props.params;
@@ -87,151 +101,190 @@ export default async function EventDetailPage(props: PageProps) {
   }
 
   const ended = isPast(event);
+  const live = isLive(event);
   const isVisit = event.type === "industry_visit";
+  const [startClock, startMeridiem] = timeOf(event.start_at).split(" ");
+  const length = duration(event.start_at, event.end_at);
+
+  const paragraphs = (event.description ?? "")
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const [lead, ...rest] = paragraphs;
+
+  const stamps = [
+    {
+      head: "Date",
+      big: String(Number(dayOf(event.start_at))),
+      small: `${monthOf(event.start_at).toLowerCase()}, ${weekdayOf(event.start_at)}`,
+    },
+    live
+      ? { head: "Status", big: "Live", small: "now" }
+      : ended
+        ? { head: "Status", big: "Done", small: "ended" }
+        : event.capacity
+          ? { head: isVisit ? "Bus seats" : "Capacity", big: String(event.capacity), small: "seats" }
+          : { head: "Entry", big: "Free", small: "open to all" },
+    {
+      head: "Starts",
+      big: startClock,
+      small: [startMeridiem, length].filter(Boolean).join(" · "),
+    },
+  ];
 
   const details = [
     { label: "Date", value: longDate(event.start_at) },
     { label: "Time", value: timeRange(event.start_at, event.end_at) },
     { label: event.type === "virtual" ? "Where" : "Venue", value: placeOf(event) },
     {
-      label: isVisit ? "Bus seats" : "Capacity",
-      value: event.capacity ? `${event.capacity} seats` : "Open",
+      label: isVisit ? "Bus" : "Seats",
+      value: event.capacity ? `${event.capacity} seats · free` : "Free",
     },
   ];
 
   return (
     <main className="flex flex-1 flex-col">
-      <div className="mx-auto w-full max-w-[1200px] px-4 pt-3 md:px-6 md:pt-6">
-        <BackLink href="/events" label="All events" />
-      </div>
+      <section className="wrap pt-6 md:pt-10">
+        <BackLink href="/events" label="All events" className="mb-8 md:mb-11" />
 
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-4 pb-20 pt-5 md:px-6 lg:flex-row lg:items-start lg:gap-12">
-        <article className="flex min-w-0 flex-col gap-8 lg:flex-[1.7]">
-          <EventCover
-            event={event}
-            priority
-            fit="contain"
-            sizes="(min-width: 1024px) 60vw, 100vw"
-            className="enter aspect-[16/9] min-h-[220px] rounded-[26px]"
-            titleClassName="max-w-[560px] text-[40px] sm:text-[56px] md:text-[64px] leading-[0.98] tracking-tightest md:mb-4 md:ml-4"
-          >
-            <DateBadge
-              iso={event.start_at}
-              className="absolute left-5 top-5 md:left-7 md:top-7"
-            />
-          </EventCover>
-
-          <header
-            className="enter flex flex-col gap-3"
-            style={{ "--d": "80ms" } as React.CSSProperties}
-          >
-            <span className={`text-sm font-semibold ${typeAccent[event.type]}`}>
+        <div className="grid grid-cols-12 items-end gap-x-5 gap-y-9">
+          <div className="col-span-12 lg:col-span-8">
+            <p className="eyebrow enter">
               {typeLabel(event.type)} · organised by SESC
-            </span>
-            <h1 className="text-[32px] font-extrabold leading-[1.04] tracking-[-0.04em] text-brand-ink md:text-[46px]">
+              {live && (
+                <span className="inline-flex items-center gap-2 text-ink">
+                  · <span className="live-dot" aria-hidden="true" /> Live now
+                </span>
+              )}
+            </p>
+            <SplitTitle as="h1" mode="intro" className="t-ev balance max-w-[11em]">
               {event.title}
-            </h1>
-            {ended && (
-              <span className="self-start rounded-full bg-muted px-3 py-1 text-[13px] font-semibold text-muted-foreground">
-                This event has ended
-              </span>
-            )}
-          </header>
-
+            </SplitTitle>
+          </div>
           <dl
-            className="enter grid grid-cols-2 gap-3"
-            style={{ "--d": "140ms" } as React.CSSProperties}
+            className="enter col-span-12 grid grid-cols-3 gap-2.5 sm:flex lg:col-span-4 lg:justify-self-end"
+            style={{ "--d": "160ms" } as React.CSSProperties}
           >
-            {details.map((d) => (
-              <div
-                key={d.label}
-                className="flex flex-col gap-1 rounded-2xl bg-surface p-4 md:p-[18px]"
-              >
-                <dt className="text-[13px] text-muted-foreground">{d.label}</dt>
-                <dd className="tabular text-[15px] font-bold text-brand-ink md:text-base">
-                  {d.value}
+            {stamps.map((s) => (
+              <div key={s.head} className="sbox sm:min-w-[94px]">
+                <dt className="sbox-h">{s.head}</dt>
+                <dd>
+                  <span className="sbox-n tabular block">{s.big}</span>
+                  <span className="sbox-s block">{s.small}</span>
                 </dd>
               </div>
             ))}
           </dl>
+        </div>
 
-          <section
-            className="enter flex flex-col gap-3"
-            style={{ "--d": "200ms" } as React.CSSProperties}
-          >
-            <h2 className="text-[22px] font-extrabold tracking-[-0.03em] text-brand-ink">
+        <div
+          className="fly-frame enter mt-12"
+          style={{ "--d": "120ms" } as React.CSSProperties}
+          aria-hidden="true"
+        >
+          <Flyer
+            event={event}
+            priority
+            sizes="(min-width: 1000px) 34vw, 70vw"
+            className="reveal-up"
+          />
+        </div>
+      </section>
+
+      <section className="wrap grid grid-cols-12 items-start gap-x-5 gap-y-16 pb-28 pt-[clamp(64px,8vw,120px)]">
+        <div className="col-span-12 flex flex-col gap-[clamp(64px,7vw,104px)] lg:col-span-7">
+          <section aria-labelledby="about-title">
+            <p className="eyebrow" id="about-title">
               About
-            </h2>
-            <p className="whitespace-pre-line text-[17px] leading-[1.7] text-[#3B3F52]">
-              {event.description}
             </p>
+            {lead ? (
+              <>
+                <p className="t-l max-w-[22em] whitespace-pre-line">{lead}</p>
+                {rest.map((p, i) => (
+                  <p
+                    key={i}
+                    className="mt-[18px] max-w-[52ch] whitespace-pre-line leading-[1.45] text-mut"
+                  >
+                    {p}
+                  </p>
+                ))}
+              </>
+            ) : (
+              <p className="t-l max-w-[22em] text-mut">
+                Details are on the way. Check back closer to the day.
+              </p>
+            )}
           </section>
 
-          <section
-            className="enter flex gap-3.5 rounded-[18px] p-[18px] text-[15px] leading-relaxed"
-            style={
-              {
-                "--d": "240ms",
-                backgroundColor: event.type === "virtual" ? "#E7F4F2" : isVisit ? "#FDF3E2" : "#EEF0F8",
-                color: event.type === "virtual" ? "#0F766E" : isVisit ? "#8A4B0F" : "#253171",
-              } as React.CSSProperties
-            }
-          >
-            <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-            <div>
-              <b>How to join.</b>{" "}
+          <section aria-labelledby="join-title">
+            <p className="eyebrow" id="join-title">
+              How to join
+            </p>
+            <p className="t-l max-w-[22em]">
+              {event.type === "virtual"
+                ? "This is an online session."
+                : isVisit
+                  ? "Bring your physical NIC."
+                  : "Show your QR code at the door."}
+            </p>
+            <p className="mt-[18px] max-w-[52ch] leading-[1.45] text-mut">
               {event.type === "virtual" && event.meeting_url ? (
                 <>
-                  This is an online session. Join here:{" "}
+                  Join with this link when it starts:{" "}
                   <a
                     href={event.meeting_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="break-all font-semibold underline underline-offset-4"
+                    className="lnk break-all text-base"
                   >
                     {event.meeting_url}
                   </a>
                 </>
               ) : event.type === "virtual" ? (
-                "This is an online session. The joining link is shared with registered students."
+                "The joining link is shared with registered students and appears on your ticket in My Events."
               ) : isVisit ? (
-                "Bring your physical NIC: it is checked at the company gate. Seats on the bus are limited to registered students."
+                "It is checked at the company gate. Seats on the bus are kept for registered students, so register before the day."
               ) : (
-                "Show the QR code from My Events at the door. Please arrive a few minutes early."
+                "Your ticket and its QR code are in My Events. Please arrive a few minutes early."
               )}
-            </div>
+            </p>
           </section>
-        </article>
+        </div>
 
-        <aside className="w-full lg:sticky lg:top-24 lg:flex-1">
-          <div
-            className="animate-pop rounded-3xl border border-line p-6 shadow-[0_20px_40px_-28px_rgba(17,19,34,.3)]"
-            style={{ animationDelay: "120ms" }}
-          >
-            <div className="mb-5 flex items-baseline justify-between">
-              <h2 className="text-[22px] font-extrabold tracking-[-0.03em] text-brand-ink">
-                Register
-              </h2>
-              <span className="text-sm font-bold text-seat-ok">Free</span>
-            </div>
-            {ended ? (
-              <p className="rounded-2xl bg-muted p-4 text-[15px] text-muted-foreground">
-                Registration is closed because this event has ended.
-              </p>
-            ) : (
-              <EventRegistrationSection
-                eventType={event.type}
-                slug={event.slug}
-                isLoggedIn={Boolean(user)}
-                initiallyRegistered={initiallyRegistered}
-                hasSecurityData={hasSecurityData}
-                studentName={studentName}
-                studentId={studentId}
-              />
-            )}
-          </div>
+        <aside
+          id="register"
+          aria-label="Event details and registration"
+          className="ev-card enter order-first col-span-12 scroll-mt-8 lg:sticky lg:top-8 lg:order-none lg:col-start-9 lg:col-end-13"
+          style={{ "--d": "200ms" } as React.CSSProperties}
+        >
+          <dl className="fl mb-5">
+            {details.map((d) => (
+              <div key={d.label}>
+                <dt>{d.label}</dt>
+                <dd className="tabular">{d.value}</dd>
+              </div>
+            ))}
+          </dl>
+          {ended ? (
+            <>
+              <button type="button" className="btn-fill btn-block" disabled>
+                {initiallyRegistered ? "You were registered" : "This event has ended"}
+              </button>
+              <p className="note">Registration is closed because this event has ended.</p>
+            </>
+          ) : (
+            <EventRegistrationSection
+              eventType={event.type}
+              slug={event.slug}
+              isLoggedIn={Boolean(user)}
+              initiallyRegistered={initiallyRegistered}
+              hasSecurityData={hasSecurityData}
+              studentName={studentName}
+              studentId={studentId}
+            />
+          )}
         </aside>
-      </div>
+      </section>
       <SiteFooter />
     </main>
   );

@@ -1,18 +1,17 @@
 import Link from "next/link";
-import { ArrowRight, Search } from "lucide-react";
 
-import {
-  DateBadge,
-  EventCard,
-  EventCover,
-  SectionHeading,
-} from "@/components/event-card";
+import { EventRow, EventTag, Flyer, FlyerCard } from "@/components/event-card";
+import { GlanceRail } from "@/components/motion/glance-rail";
+import { SplitTitle } from "@/components/motion/split-title";
 import { SiteFooter } from "@/components/site-footer";
 import { createClient } from "@/lib/supabase/server";
 import {
   type EventSummary,
+  dayKey,
+  isLive,
   longDate,
   placeOf,
+  shortDate,
   timeOf,
   timeRange,
   typeLabel,
@@ -21,17 +20,9 @@ import {
 
 type HomeEvent = EventSummary & { description: string | null };
 
-type TicketRow = {
-  id: string;
-  events: Pick<EventSummary, "slug" | "title" | "start_at" | "type"> | null;
-};
+const DAY = 24 * 60 * 60 * 1000;
 
-const categories = [
-  { href: "/events", label: "All" },
-  { href: "/events?category=campus", label: "Campus events" },
-  { href: "/events?category=online", label: "Online" },
-  { href: "/events?category=industry", label: "Industry visits" },
-];
+const delay = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
 
 export default async function Home() {
   const supabase = await createClient();
@@ -39,219 +30,321 @@ export default async function Home() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const nowIso = new Date().toISOString();
+  const today = new Date();
+  const now = today.getTime();
+  const nowIso = today.toISOString();
 
   const { data } = await supabase
     .from("events")
     .select(
-      "id, slug, title, description, type, start_at, end_at, location, color_code, flyer_image_url",
+      "id, slug, title, description, type, start_at, end_at, location, color_code, flyer_image_url, capacity",
     )
     .eq("status", "published")
-    .gte("start_at", nowIso)
+    .or(`end_at.gte.${nowIso},start_at.gte.${nowIso}`)
     .order("start_at", { ascending: true })
-    .limit(9);
+    .limit(24);
 
   const events = (data ?? []) as HomeEvent[];
 
   let registeredIds = new Set<string>();
-  let nextTicket: TicketRow["events"] = null;
-
   if (user) {
-    const { data: tickets } = (await supabase
+    const { data: tickets } = await supabase
       .from("event_registrations")
-      .select("id, event_id, events ( slug, title, start_at, type )")
+      .select("event_id")
       .eq("user_id", user.id)
-      .eq("status", "registered")) as {
-      data: (TicketRow & { event_id: string })[] | null;
-    };
-
-    registeredIds = new Set((tickets ?? []).map((t) => t.event_id));
-    nextTicket =
-      (tickets ?? [])
-        .map((t) => t.events)
-        .filter(
-          (e): e is NonNullable<TicketRow["events"]> =>
-            Boolean(e) && e!.start_at >= nowIso,
-        )
-        .sort((a, b) => a.start_at.localeCompare(b.start_at))[0] ?? null;
+      .eq("status", "registered");
+    registeredIds = new Set((tickets ?? []).map((t) => t.event_id as string));
   }
 
-  const [featured, ...rest] = events;
+  const live = events.filter((e) => isLive(e, now));
+  const notStarted = events.filter((e) => !isLive(e, now));
+  const featured = notStarted[0] ?? live[0] ?? null;
+  const others = notStarted.filter((e) => e !== featured);
+  const alsoComing = others.slice(0, 4);
+
+  // This week at a glance: the next seven days, grouped by day in Sri Lanka time.
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const key = dayKey(new Date(now + i * DAY));
+    return {
+      key,
+      label: i === 0 ? "Today" : i === 1 ? "Tomorrow" : null,
+      events: events.filter((e) => dayKey(e.start_at) === key),
+    };
+  }).filter((day) => day.events.length > 0);
+
+  // Nothing this week: show the next few events instead.
+  const glanceDays =
+    week.length > 0
+      ? week
+      : Array.from(
+          others.slice(0, 5).reduce((days, e) => {
+            const key = dayKey(e.start_at);
+            const day = days.get(key) ?? { key, label: null, events: [] };
+            day.events.push(e);
+            return days.set(key, day);
+          }, new Map<string, { key: string; label: string | null; events: HomeEvent[] }>()),
+        ).map(([, day]) => day);
+  const glanceCount = glanceDays.reduce((n, d) => n + d.events.length, 0);
 
   return (
     <main className="flex flex-1 flex-col">
-      <section className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-9 pt-8 md:px-6 md:pt-14">
-        {nextTicket && (
+      <section className="wrap pt-10 md:pt-[52px]" aria-labelledby="hero-title">
+        {live.length > 0 && (
           <Link
-            href="/my-events"
-            className="enter inline-flex max-w-full items-center gap-3 self-start rounded-full bg-muted py-1.5 pl-3.5 pr-1.5 text-sm text-[#3B3F52]"
+            href={`/events/${live[0].slug}`}
+            className="enter mb-10 flex w-fit max-w-full items-center gap-2.5 text-xs"
           >
-            <span className="h-2 w-2 shrink-0 animate-pulse-live rounded-full bg-brand-orange" />
-            <span className="truncate">
-              Your next ticket:{" "}
-              <b className="text-brand-ink">{nextTicket.title}</b> ·{" "}
-              {weekdayOf(nextTicket.start_at)} {timeOf(nextTicket.start_at)}
-            </span>
-            <span className="shrink-0 rounded-full bg-white px-3 py-1 font-semibold text-brand-ink">
-              Open
+            <span className="live-dot" aria-hidden="true" />
+            <span>Live now</span>
+            <span className="truncate text-mut">
+              {live[0].title} · {placeOf(live[0])}
             </span>
           </Link>
         )}
 
-        <h1
-          className="enter text-[44px] font-extrabold leading-none tracking-tightest text-brand-ink sm:text-6xl lg:text-[76px]"
-          style={{ "--d": "70ms" } as React.CSSProperties}
-        >
-          What&apos;s on at <span className="text-brand">SESC</span>
-        </h1>
-
-        <div
-          className="enter flex flex-wrap items-center gap-3"
-          style={{ "--d": "140ms" } as React.CSSProperties}
-        >
-          <form
-            action="/events"
-            className="relative w-full sm:max-w-[520px] sm:flex-1"
-            role="search"
-          >
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute left-[18px] top-1/2 h-5 w-5 -translate-y-1/2 text-subtle"
-            />
-            <input
-              type="search"
-              name="q"
-              aria-label="Search events"
-              placeholder="Search events"
-              className="h-[52px] w-full rounded-full border border-transparent bg-muted pl-[50px] pr-5 text-base text-brand-ink outline-none transition-[border-color,box-shadow] placeholder:text-subtle focus:border-brand focus:ring-4 focus:ring-brand-tint"
-            />
-          </form>
-          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-            {categories.map((c, i) => (
-              <Link
-                key={c.href}
-                href={c.href}
-                className={
-                  i === 0
-                    ? "press inline-flex h-11 shrink-0 items-center rounded-full bg-brand-ink px-[18px] text-sm font-semibold text-white"
-                    : "press inline-flex h-11 shrink-0 items-center rounded-full border border-input bg-white px-[18px] text-sm font-semibold text-brand-ink hover:border-brand-ink"
-                }
+        {featured ? (
+          <div className="grid grid-cols-12 items-end gap-x-5 gap-y-12">
+            <div className="col-span-12 lg:col-span-7">
+              <p className="eyebrow enter">
+                {isLive(featured, now) ? "Happening now" : "Next up"} ·{" "}
+                {typeLabel(featured.type)}
+              </p>
+              <SplitTitle
+                as="h1"
+                mode="intro"
+                id="hero-title"
+                className="t-2xl balance max-w-[9em]"
               >
-                {c.label}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {featured ? (
-        <section className="mx-auto w-full max-w-[1200px] px-4 md:px-6">
-          <Link
-            href={`/events/${featured.slug}`}
-            className="card-lift enter flex flex-col overflow-hidden rounded-3xl border border-line bg-white md:flex-row"
-            style={{ "--d": "200ms" } as React.CSSProperties}
-          >
-            <EventCover
-              event={featured}
-              priority
-              fit="contain"
-              sizes="(min-width: 768px) 55vw, 100vw"
-              className="min-h-[220px] md:min-h-[400px] md:flex-[1.25]"
-              titleClassName="max-w-[620px] text-[36px] sm:text-[44px] md:text-[60px] leading-[0.98] tracking-tightest md:mb-3 md:ml-3"
-            >
-              <DateBadge
-                iso={featured.start_at}
-                className="absolute left-5 top-5 md:left-7 md:top-7"
-              />
-            </EventCover>
-            <div className="flex flex-col gap-5 p-6 md:flex-1 md:p-9">
-              <span className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-                <span className="h-2 w-2 animate-pulse-live rounded-full bg-brand-orange" />
-                Next up · {typeLabel(featured.type)}
-              </span>
-              <h2 className="text-[28px] font-extrabold leading-[1.05] tracking-[-0.04em] text-brand-ink md:text-[36px]">
                 {featured.title}
-              </h2>
+              </SplitTitle>
               {featured.description && (
-                <p className="line-clamp-3 text-base leading-relaxed text-muted-foreground">
+                <p
+                  className="enter mt-[26px] line-clamp-3 max-w-[40ch] leading-[1.35] text-mut"
+                  style={delay(200)}
+                >
                   {featured.description}
                 </p>
               )}
-              <dl className="flex flex-col border-t border-line text-[15px]">
-                <div className="flex justify-between gap-4 border-b border-line py-3">
-                  <dt className="text-muted-foreground">When</dt>
-                  <dd className="tabular text-right font-bold text-brand-ink">
-                    {longDate(featured.start_at)} ·{" "}
+              <dl
+                className="enter mt-9 flex flex-wrap gap-x-9 gap-y-3.5 border-t border-hair2 pt-[18px]"
+                style={delay(260)}
+              >
+                <HeroFact label="Date">{shortDate(featured.start_at)}</HeroFact>
+                <HeroFact label="Time">
+                  <span className="tabular">
                     {timeRange(featured.start_at, featured.end_at)}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-4 border-b border-line py-3">
-                  <dt className="text-muted-foreground">Where</dt>
-                  <dd className="text-right font-bold text-brand-ink">
-                    {placeOf(featured)}
-                  </dd>
-                </div>
+                  </span>
+                </HeroFact>
+                <HeroFact label="Venue">{placeOf(featured)}</HeroFact>
+                {featured.capacity ? (
+                  <HeroFact label="Capacity">
+                    <span className="tabular">{featured.capacity} seats</span>
+                  </HeroFact>
+                ) : null}
               </dl>
-              <div className="mt-auto flex flex-wrap gap-2.5">
+              <div
+                className="enter mt-8 flex flex-wrap items-center gap-x-6 gap-y-3.5"
+                style={delay(320)}
+              >
                 {registeredIds.has(featured.id) ? (
-                  <span className="inline-flex h-12 items-center rounded-full bg-[#E9F5EC] px-6 text-[15px] font-bold text-seat-ok">
-                    You&apos;re registered
-                  </span>
+                  <Link href="/my-events" className="btn-fill">
+                    View your ticket
+                  </Link>
                 ) : (
-                  <span className="press inline-flex h-12 items-center rounded-full bg-brand px-7 text-[15px] font-bold text-white">
+                  <Link href={`/events/${featured.slug}#register`} className="btn-fill">
                     Register
-                  </span>
+                  </Link>
                 )}
-                <span className="press inline-flex h-12 items-center gap-2 rounded-full border border-input px-6 text-[15px] font-semibold text-brand-ink">
-                  Details <ArrowRight className="h-4 w-4" />
-                </span>
+                <Link href={`/events/${featured.slug}`} className="lnk">
+                  Event details
+                </Link>
+                <Link href="/events" className="lnk">
+                  All events
+                </Link>
               </div>
             </div>
-          </Link>
-        </section>
-      ) : (
-        <section className="mx-auto w-full max-w-[1200px] px-4 md:px-6">
-          <div className="rounded-3xl bg-surface px-6 py-16 text-center">
-            <p className="text-xl font-bold text-brand-ink">
+
+            <Link
+              href={`/events/${featured.slug}`}
+              tabIndex={-1}
+              aria-hidden="true"
+              className="fbox enter col-span-12 w-full max-w-[420px] lg:col-start-9 lg:col-end-13 lg:max-w-none"
+              style={delay(120)}
+            >
+              <span className="fbox-h">
+                <span>{isLive(featured, now) ? "Live now" : "Next up"}</span>
+                <span className="tabular">{shortDate(featured.start_at)}</span>
+              </span>
+              <span className="block p-2">
+                <Flyer
+                  event={featured}
+                  priority
+                  sizes="(min-width: 1024px) 30vw, 420px"
+                  className="reveal-up"
+                />
+              </span>
+            </Link>
+          </div>
+        ) : (
+          <div className="pb-8">
+            <p className="eyebrow">SESC Events</p>
+            <h1 id="hero-title" className="t-2xl balance max-w-[9em]">
               No upcoming events yet
+            </h1>
+            <p className="mt-[26px] max-w-[40ch] leading-[1.35] text-mut">
+              New workshops, talks and industry visits are posted here first.
+              Check back soon.
             </p>
-            <p className="mt-1 text-muted-foreground">
-              New workshops and visits are posted here first. Check back soon.
+            <div className="mt-8">
+              <Link href="/events?when=past" className="lnk">
+                Browse past events
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {alsoComing.length > 0 && (
+          <div className="mt-14 md:mt-16">
+            <div className="mb-[18px] flex items-baseline justify-between gap-4 text-sm">
+              <span>Also coming up</span>
+              <Link href="/events" className="text-mut transition-colors hover:text-ink">
+                {others.length} more · All events
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {alsoComing.map((event, i) => (
+                <FlyerCard
+                  key={event.id}
+                  event={event}
+                  className="enter"
+                  style={delay(380 + i * 70)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {glanceDays.length > 0 && (
+        <section
+          className="wrap grid grid-cols-12 gap-x-5 pt-[clamp(96px,10vw,160px)]"
+          aria-labelledby="glance-title"
+        >
+          <div className="col-span-12 self-start lg:sticky lg:top-10 lg:col-span-5">
+            <p className="eyebrow">{week.length > 0 ? "Next 7 days" : "Coming up"}</p>
+            <SplitTitle
+              id="glance-title"
+              className="t-2xl balance max-w-[6.4em]"
+            >
+              {week.length > 0 ? "This week at a glance" : "Coming up at a glance"}
+            </SplitTitle>
+            <p className="mt-7 max-w-[30ch] text-sm text-mut">
+              {glanceCount} {glanceCount === 1 ? "event" : "events"}
+              {week.length > 0 ? " in the next seven days" : " on the calendar"}.
+              Pick one to see the details and register.
             </p>
           </div>
+          <GlanceRail className="glance col-span-12 mt-12 lg:col-start-7 lg:col-end-13 lg:mt-0">
+            {glanceDays.map((day) => (
+              <article key={day.key} className="gd">
+                <span className="gd-rail" aria-hidden="true">
+                  <span className="gd-fill" />
+                </span>
+                <span className="gd-dot" aria-hidden="true" />
+                <div className="gd-head">
+                  <p className="gd-lab">
+                    <span className="gd-ico" aria-hidden="true">
+                      <i />
+                    </span>
+                    <span>{day.label ?? weekdayOf(day.events[0].start_at)}</span>
+                  </p>
+                  <h3 className="t-l gd-date">{longDate(day.events[0].start_at)}</h3>
+                </div>
+                <ul className="gd-ev">
+                  {day.events.map((event) => (
+                    <li key={event.id}>
+                      <Link href={`/events/${event.slug}`}>
+                        <span className="gd-t">{event.title}</span>
+                        <span className="text-sm text-mut">
+                          <span className="tabular">{timeOf(event.start_at)}</span> ·{" "}
+                          {placeOf(event)}
+                        </span>
+                      </Link>
+                      {isLive(event, now) ? (
+                        <span className="tag text-ink">
+                          <span className="live-dot" aria-hidden="true" />
+                          Live
+                        </span>
+                      ) : (
+                        <EventTag
+                          event={event}
+                          registered={registeredIds.has(event.id)}
+                        />
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </GlanceRail>
         </section>
       )}
 
-      {rest.length > 0 && (
-        <section className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-14 md:px-6 md:pt-16">
-          <SectionHeading
-            title="Upcoming"
-            count={events.length}
-            action={
-              <Link
-                href="/events"
-                className="text-[15px] font-semibold text-brand hover:underline"
-              >
-                See all
+      {notStarted.length > 0 && (
+        <section
+          className="wrap pb-24 pt-[clamp(96px,10vw,160px)]"
+          aria-labelledby="all-title"
+        >
+          <div className="mb-9 grid grid-cols-12 items-end gap-x-5 gap-y-6">
+            <div className="col-span-12 md:col-span-7">
+              <p className="eyebrow">Everything coming up</p>
+              <SplitTitle id="all-title" className="t-2xl balance max-w-[6.4em]">
+                All events
+              </SplitTitle>
+            </div>
+            <div className="col-span-12 flex md:col-span-5 md:justify-end">
+              <Link href="/events" className="btn-line">
+                Search and filter
               </Link>
-            }
-          />
-          <div className="grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
-            {rest.map((event, i) => (
-              <EventCard
+            </div>
+          </div>
+          <div className="border-t border-hair">
+            {notStarted.slice(0, 6).map((event) => (
+              <EventRow
                 key={event.id}
                 event={event}
                 registered={registeredIds.has(event.id)}
-                delay={260 + i * 60}
               />
             ))}
           </div>
+          {notStarted.length > 6 && (
+            <div className="mt-8">
+              <Link href="/events" className="lnk">
+                See all {notStarted.length} upcoming events
+              </Link>
+            </div>
+          )}
         </section>
       )}
 
-      <div className={rest.length > 0 ? "mt-auto" : "mt-auto pt-16"}>
+      <div className="mt-auto pt-16">
         <SiteFooter />
       </div>
     </main>
+  );
+}
+
+function HeroFact({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <dt className="text-xs text-mut">{label}</dt>
+      <dd className="mt-1 text-sm font-normal">{children}</dd>
+    </div>
   );
 }

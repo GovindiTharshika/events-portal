@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { QrCode, X } from "lucide-react";
+import { X } from "lucide-react";
 
 type Props = {
   qrDataUrl: string;
@@ -11,6 +11,7 @@ type Props = {
   when: string;
 };
 
+/** A big QR on its own, easier for the door scanner to read. */
 export function QrTicketPreview({ qrDataUrl, title, ticketCode, when }: Props) {
   const [open, setOpen] = useState(false);
 
@@ -25,11 +26,10 @@ export function QrTicketPreview({ qrDataUrl, title, ticketCode, when }: Props) {
     <>
       <button
         type="button"
-        className="press inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand px-5 text-[15px] font-bold text-white"
+        className="transition-colors hover:text-ink"
         onClick={() => setOpen(true)}
       >
-        <QrCode className="h-4 w-4" aria-hidden="true" />
-        Show QR
+        Full-screen QR
       </button>
 
       {open && (
@@ -37,46 +37,41 @@ export function QrTicketPreview({ qrDataUrl, title, ticketCode, when }: Props) {
           role="dialog"
           aria-modal="true"
           aria-label={`QR ticket for ${title}`}
-          className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-brand-ink/50 p-4"
+          className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-[rgb(10_12_30/0.5)] p-4"
           onClick={() => setOpen(false)}
         >
           <div
-            className="flex w-full max-w-[380px] animate-pop flex-col items-center gap-4 rounded-[28px] bg-white p-7 shadow-[0_30px_60px_rgba(17,19,34,.3)]"
+            className="flex w-full max-w-[380px] animate-pop flex-col items-center gap-4 rounded-2xl border border-edge bg-panel p-7 text-ink"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex w-full items-start justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-1">
-                <b className="line-clamp-2 text-xl tracking-[-0.03em] text-brand-ink">
-                  {title}
-                </b>
-                <span className="tabular text-sm text-muted-foreground">
-                  {when}
-                </span>
+                <p className="t-l line-clamp-2">{title}</p>
+                <span className="tabular text-sm text-mut">{when}</span>
               </div>
               <button
                 type="button"
                 aria-label="Close"
-                className="press flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hair2 transition-colors hover:border-edge"
                 onClick={() => setOpen(false)}
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            <div className="rounded-[20px] bg-surface p-4">
+            <div className="rounded-xl bg-white p-3">
               <Image
                 src={qrDataUrl}
                 alt={`QR ticket for ${title}`}
                 width={260}
                 height={260}
-                className="h-[240px] w-[240px] rounded-lg bg-white"
+                unoptimized
+                className="h-[240px] w-[240px]"
               />
             </div>
 
-            <b className="tabular text-lg tracking-[0.12em] text-brand-ink">
-              {ticketCode}
-            </b>
-            <span className="text-[13px] text-muted-foreground">
+            <p className="tabular text-base font-normal tracking-[0.12em]">{ticketCode}</p>
+            <span className="text-xs text-mut">
               Show this at the door · turn your brightness up
             </span>
           </div>

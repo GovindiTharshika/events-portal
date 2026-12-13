@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
 
@@ -22,9 +21,8 @@ export function SignOutButton() {
       type="button"
       onClick={signOut}
       disabled={isSigningOut}
-      className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-input bg-white text-[15px] font-semibold text-destructive disabled:opacity-60"
+      className="btn-line h-[46px] px-[22px]"
     >
-      <LogOut className="h-4 w-4" aria-hidden="true" />
       {isSigningOut ? "Signing out…" : "Sign out"}
     </button>
   );
