@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { CalendarPlus } from "lucide-react";
 
 import { BackLink } from "@/components/back-link";
 import { Flyer } from "@/components/event-card";
@@ -19,6 +20,44 @@ import {
   weekdayOf,
 } from "@/lib/event-display";
 import { EventRegistrationSection } from "./EventRegistrationSection";
+import {
+  buildEventPageUrl,
+  buildGoogleCalendarUrl,
+  formatGoogleCalendarDate,
+} from "./calendar";
+
+function getSiteBaseUrl(): string | undefined {
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configuredSiteUrl) {
+    return configuredSiteUrl;
+  }
+
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (vercelUrl) {
+    return vercelUrl.startsWith("http://") || vercelUrl.startsWith("https://")
+      ? vercelUrl
+      : `https://${vercelUrl}`;
+  }
+
+  return undefined;
+}
+
+function getCalendarUnavailableMessage(
+  event: Pick<Event, "title" | "start_at" | "end_at">,
+): string {
+  const formattedStart = formatGoogleCalendarDate(event.start_at);
+  const formattedEnd = formatGoogleCalendarDate(event.end_at);
+
+  if (!formattedStart || !formattedEnd || formattedEnd <= formattedStart) {
+    return "Google Calendar link is unavailable until valid start and end times are set for this event.";
+  }
+
+  if (event.title.trim().length === 0) {
+    return "Google Calendar link is unavailable because required event details are missing or invalid.";
+  }
+
+  return "Google Calendar link is unavailable because this event's details exceed the safe calendar URL length limit.";
+}
 
 type Event = EventSummary & {
   description: string;
@@ -101,6 +140,24 @@ export default async function EventDetailPage(props: PageProps) {
   }
 
   const ended = isPast(event);
+
+  // Add to Google Calendar (PR #76). The meeting link is only included when
+  // this page already shows it.
+  const showMeetingUrl = event.type === "virtual" && Boolean(event.meeting_url);
+  const calendarUrl = buildGoogleCalendarUrl({
+    title: event.title,
+    description: event.description,
+    type: event.type,
+    start_at: event.start_at,
+    end_at: event.end_at,
+    location: event.location,
+    meeting_url: event.meeting_url,
+    eventUrl: buildEventPageUrl(getSiteBaseUrl(), event.slug),
+    includeMeetingUrl: showMeetingUrl,
+  });
+  const calendarUnavailableMessage = calendarUrl
+    ? null
+    : getCalendarUnavailableMessage(event);
   const live = isLive(event);
   const isVisit = event.type === "industry_visit";
   const [startClock, startMeridiem] = timeOf(event.start_at).split(" ");
@@ -273,15 +330,36 @@ export default async function EventDetailPage(props: PageProps) {
               <p className="note">Registration is closed because this event has ended.</p>
             </>
           ) : (
-            <EventRegistrationSection
-              eventType={event.type}
-              slug={event.slug}
-              isLoggedIn={Boolean(user)}
-              initiallyRegistered={initiallyRegistered}
-              hasSecurityData={hasSecurityData}
-              studentName={studentName}
-              studentId={studentId}
-            />
+            <>
+              <EventRegistrationSection
+                eventType={event.type}
+                slug={event.slug}
+                isLoggedIn={Boolean(user)}
+                initiallyRegistered={initiallyRegistered}
+                hasSecurityData={hasSecurityData}
+                studentName={studentName}
+                studentId={studentId}
+              />
+              {calendarUrl ? (
+                <a
+                  href={calendarUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-line btn-block mt-2.5"
+                >
+                  <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                  Add to Google Calendar
+                </a>
+              ) : (
+                <>
+                  <button type="button" className="btn-line btn-block mt-2.5" disabled>
+                    <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                    Add to Google Calendar
+                  </button>
+                  <p className="note">{calendarUnavailableMessage}</p>
+                </>
+              )}
+            </>
           )}
         </aside>
       </section>
