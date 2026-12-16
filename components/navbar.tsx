@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { Menu, Settings, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { LogoutButton } from "@/components/logout-button";
@@ -112,10 +112,24 @@ export function Navbar() {
                 <Link href="/auth/login">Sign in</Link>
               </Button>
             )}
+            {email && (
+              <Button asChild variant="ghost" size="icon">
+                <Link href="/settings" aria-label="Settings" title="Settings">
+                  <Settings className="size-4" />
+                </Link>
+              </Button>
+            )}
             <ThemeSwitcher />
           </div>
 
           <div className="md:hidden ml-auto flex items-center gap-2">
+            {email && (
+              <Button asChild variant="ghost" size="icon">
+                <Link href="/settings" aria-label="Settings" title="Settings">
+                  <Settings className="size-4" />
+                </Link>
+              </Button>
+            )}
             <ThemeSwitcher />
             <Button
               variant="outline"
