@@ -3,8 +3,6 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
-  Check,
   ChevronDown,
   ChevronRight,
   LayoutGrid,
@@ -20,37 +18,21 @@ import {
   type TaskStatus,
 } from "@/app/(volunteer)/tasks/actions";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { CreateTaskModal } from "./create-task-modal";
+import { TaskItem } from "./task-item";
+import {
+  EVENT_COLORS,
+  selectClassName,
+  TASK_COLUMNS,
+  type EventColor,
+  type TaskAssigneeOption,
+  type TaskBoardItem,
+  type TaskEventOption,
+} from "./task-types";
 
-export type TaskBoardItem = {
-  id: string;
-  title: string;
-  status: TaskStatus;
-  eventId: string;
-  eventTitle: string;
-  assigneeId: string | null;
-  assigneeLabel: string;
-  createdAt: string;
-};
-
-export type TaskEventOption = {
-  id: string;
-  title: string;
-};
-
-export type TaskAssigneeOption = {
-  id: string;
-  label: string;
-};
+export type { TaskAssigneeOption, TaskBoardItem, TaskEventOption };
 
 type TaskBoardProps = {
   tasks: TaskBoardItem[];
@@ -61,88 +43,6 @@ type TaskBoardProps = {
 };
 
 const INITIAL_LIMIT = 8;
-
-const EVENT_COLORS = [
-  {
-    dot: "bg-blue-500",
-    pill: "border-blue-500/25 bg-blue-500/10 text-blue-700 dark:text-blue-300",
-    treeLine: "border-l-blue-500/40",
-  },
-  {
-    dot: "bg-violet-500",
-    pill: "border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300",
-    treeLine: "border-l-violet-500/40",
-  },
-  {
-    dot: "bg-teal-500",
-    pill: "border-teal-500/25 bg-teal-500/10 text-teal-700 dark:text-teal-300",
-    treeLine: "border-l-teal-500/40",
-  },
-  {
-    dot: "bg-rose-500",
-    pill: "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300",
-    treeLine: "border-l-rose-500/40",
-  },
-  {
-    dot: "bg-orange-500",
-    pill: "border-orange-500/25 bg-orange-500/10 text-orange-700 dark:text-orange-300",
-    treeLine: "border-l-orange-500/40",
-  },
-  {
-    dot: "bg-indigo-500",
-    pill: "border-indigo-500/25 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
-    treeLine: "border-l-indigo-500/40",
-  },
-  {
-    dot: "bg-pink-500",
-    pill: "border-pink-500/25 bg-pink-500/10 text-pink-700 dark:text-pink-300",
-    treeLine: "border-l-pink-500/40",
-  },
-  {
-    dot: "bg-cyan-500",
-    pill: "border-cyan-500/25 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300",
-    treeLine: "border-l-cyan-500/40",
-  },
-];
-
-const COLUMNS: {
-  status: TaskStatus;
-  title: string;
-  dotClass: string;
-  emptyText: string;
-}[] = [
-  {
-    status: "todo",
-    title: "To Do",
-    dotClass: "bg-slate-400 dark:bg-slate-500",
-    emptyText: "No tasks yet",
-  },
-  {
-    status: "in_progress",
-    title: "In Progress",
-    dotClass: "bg-amber-500",
-    emptyText: "Nothing in progress",
-  },
-  {
-    status: "done",
-    title: "Done",
-    dotClass: "bg-emerald-500",
-    emptyText: "No completed tasks",
-  },
-];
-
-const selectClassName =
-  "flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
-
-function getInitials(label: string) {
-  const cleaned = label.trim();
-  if (!cleaned) return "?";
-  const parts = cleaned.split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return cleaned.slice(0, 2).toUpperCase();
-}
 
 export function TaskBoard({
   tasks,
@@ -167,7 +67,7 @@ export function TaskBoard({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedEvent, setSelectedEvent] = useState("all");
   const [onlyMine, setOnlyMine] = useState(false);
-  const [viewMode, setViewMode] = useState<"board" | "tree">("tree");
+  const [viewMode, setViewMode] = useState<"board" | "tree">("board");
   const [collapsedEvents, setCollapsedEvents] = useState<
     Record<string, boolean>
   >({});
@@ -209,7 +109,7 @@ export function TaskBoard({
   }, [tasks, searchQuery, selectedEvent, onlyMine, currentUserId]);
 
   const eventColorMap = useMemo(() => {
-    const map = new Map<string, (typeof EVENT_COLORS)[number]>();
+    const map = new Map<string, EventColor>();
     events.forEach((ev, index) => {
       map.set(ev.id, EVENT_COLORS[index % EVENT_COLORS.length]);
     });
@@ -333,19 +233,6 @@ export function TaskBoard({
           <div className="inline-flex h-9 items-center rounded-lg border bg-muted/40 p-0.5">
             <button
               type="button"
-              onClick={() => setViewMode("tree")}
-              className={cn(
-                "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
-                viewMode === "tree"
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <ListTree className="size-3.5" />
-              Tree
-            </button>
-            <button
-              type="button"
               onClick={() => setViewMode("board")}
               className={cn(
                 "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
@@ -356,6 +243,19 @@ export function TaskBoard({
             >
               <LayoutGrid className="size-3.5" />
               Board
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("tree")}
+              className={cn(
+                "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
+                viewMode === "tree"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <ListTree className="size-3.5" />
+              Tree
             </button>
           </div>
 
@@ -433,7 +333,7 @@ export function TaskBoard({
       {/* Mobile Segmented Tabs (Board view only) */}
       {viewMode === "board" && (
         <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted/60 p-1 md:hidden">
-          {COLUMNS.map((col) => {
+          {TASK_COLUMNS.map((col) => {
             const count = filteredTasks.filter(
               (t) => t.status === col.status,
             ).length;
@@ -516,7 +416,7 @@ export function TaskBoard({
                         eventColor.treeLine,
                       )}
                     >
-                      {COLUMNS.map((statusCol) => {
+                      {TASK_COLUMNS.map((statusCol) => {
                         const statusTasks = group.items.filter(
                           (t) => t.status === statusCol.status,
                         );
@@ -540,88 +440,16 @@ export function TaskBoard({
                             </div>
 
                             <div className="flex flex-col divide-y divide-border/50">
-                              {statusTasks.map((task) => {
-                                const isUpdating = updatingTaskId === task.id;
-                                const isMine =
-                                  task.assigneeId === currentUserId;
-
-                                return (
-                                  <div
-                                    key={task.id}
-                                    className={cn(
-                                      "group flex flex-col gap-2.5 px-1 py-3 first:pt-2 last:pb-1 sm:flex-row sm:items-center sm:justify-between",
-                                      task.status === "done" && "opacity-65",
-                                    )}
-                                  >
-                                    <span
-                                      className={cn(
-                                        "break-words text-sm leading-snug",
-                                        task.status === "done"
-                                          ? "text-muted-foreground line-through"
-                                          : "font-medium text-foreground",
-                                      )}
-                                    >
-                                      {task.title}
-                                    </span>
-
-                                    <div className="flex items-center justify-between gap-3 sm:justify-end">
-                                      <div className="flex min-w-0 items-center gap-1.5">
-                                        <span
-                                          className={cn(
-                                            "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
-                                            isMine
-                                              ? "bg-primary text-primary-foreground"
-                                              : "bg-muted text-foreground",
-                                          )}
-                                        >
-                                          {getInitials(task.assigneeLabel)}
-                                        </span>
-                                        <span className="truncate text-xs text-muted-foreground">
-                                          {isMine ? "You" : task.assigneeLabel}
-                                        </span>
-                                      </div>
-
-                                      {task.status === "todo" && (
-                                        <button
-                                          type="button"
-                                          disabled={isUpdating}
-                                          onClick={() =>
-                                            handleAdvance(
-                                              task.id,
-                                              "in_progress",
-                                            )
-                                          }
-                                          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-muted/80 px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
-                                        >
-                                          {isUpdating ? "..." : "Start"}
-                                          <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-                                        </button>
-                                      )}
-
-                                      {task.status === "in_progress" && (
-                                        <button
-                                          type="button"
-                                          disabled={isUpdating}
-                                          onClick={() =>
-                                            handleAdvance(task.id, "done")
-                                          }
-                                          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
-                                        >
-                                          <Check className="size-3" />
-                                          {isUpdating ? "..." : "Done"}
-                                        </button>
-                                      )}
-
-                                      {task.status === "done" && (
-                                        <span className="inline-flex items-center gap-1 px-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                                          <Check className="size-3.5" />
-                                          Done
-                                        </span>
-                                      )}
-                                    </div>
-                                  </div>
-                                );
-                              })}
+                              {statusTasks.map((task) => (
+                                <TaskItem
+                                  key={task.id}
+                                  task={task}
+                                  variant="row"
+                                  isMine={task.assigneeId === currentUserId}
+                                  isUpdating={updatingTaskId === task.id}
+                                  onAdvance={handleAdvance}
+                                />
+                              ))}
                             </div>
                           </div>
                         );
@@ -636,291 +464,93 @@ export function TaskBoard({
       ) : (
         /* 3-Column Board */
         <div className="grid grid-cols-1 gap-5 md:grid-cols-3 md:items-start">
-        {COLUMNS.map((column) => {
-          const columnTasks = filteredTasks.filter(
-            (t) => t.status === column.status,
-          );
-          const visibleTasks = columnTasks.slice(0, limits[column.status]);
-          const remaining = columnTasks.length - visibleTasks.length;
+          {TASK_COLUMNS.map((column) => {
+            const columnTasks = filteredTasks.filter(
+              (t) => t.status === column.status,
+            );
+            const visibleTasks = columnTasks.slice(0, limits[column.status]);
+            const remaining = columnTasks.length - visibleTasks.length;
 
-          return (
-            <section
-              key={column.status}
-              aria-label={column.title}
-              className={cn(
-                "flex flex-col gap-3 rounded-2xl bg-muted/40 p-3.5",
-                mobileTab !== column.status && "hidden md:flex",
-              )}
-            >
-              <div className="flex items-center justify-between px-1">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={cn("size-2 rounded-full", column.dotClass)}
-                  />
-                  <h2 className="text-sm font-semibold">{column.title}</h2>
-                </div>
-                <span className="text-xs font-medium text-muted-foreground">
-                  {columnTasks.length}
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-2.5">
-                {columnTasks.length === 0 ? (
-                  <p className="rounded-xl border border-dashed bg-background/50 py-10 text-center text-xs text-muted-foreground">
-                    {column.emptyText}
-                  </p>
-                ) : (
-                  visibleTasks.map((task) => {
-                    const isUpdating = updatingTaskId === task.id;
-                    const isMine = task.assigneeId === currentUserId;
-                    const eventColor =
-                      eventColorMap.get(task.eventId) ?? EVENT_COLORS[0];
-
-                    return (
-                      <div
-                        key={task.id}
-                        className={cn(
-                          "group flex flex-col gap-3 rounded-xl border border-border/70 bg-card p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all hover:border-border hover:shadow-sm",
-                          task.status === "done" && "opacity-75",
-                        )}
-                      >
-                        <div className="space-y-1.5">
-                          <p
-                            className={cn(
-                              "break-words text-sm font-medium leading-snug",
-                              task.status === "done" &&
-                                "text-muted-foreground line-through",
-                            )}
-                          >
-                            {task.title}
-                          </p>
-                          {selectedEvent === "all" && (
-                            <span
-                              className={cn(
-                                "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                                eventColor.pill,
-                              )}
-                            >
-                              <span
-                                className={cn(
-                                  "size-1.5 shrink-0 rounded-full",
-                                  eventColor.dot,
-                                )}
-                              />
-                              <span className="truncate">
-                                {task.eventTitle}
-                              </span>
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2 pt-0.5">
-                          <div className="flex min-w-0 items-center gap-1.5">
-                            <span
-                              className={cn(
-                                "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
-                                isMine
-                                  ? "bg-primary text-primary-foreground"
-                                  : "bg-muted text-foreground",
-                              )}
-                            >
-                              {getInitials(task.assigneeLabel)}
-                            </span>
-                            <span className="truncate text-xs text-muted-foreground">
-                              {isMine ? "You" : task.assigneeLabel}
-                            </span>
-                          </div>
-
-                          {task.status === "todo" && (
-                            <button
-                              type="button"
-                              disabled={isUpdating}
-                              onClick={() =>
-                                handleAdvance(task.id, "in_progress")
-                              }
-                              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-muted/80 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
-                            >
-                              {isUpdating ? "..." : "Start"}
-                              <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-                            </button>
-                          )}
-
-                          {task.status === "in_progress" && (
-                            <button
-                              type="button"
-                              disabled={isUpdating}
-                              onClick={() => handleAdvance(task.id, "done")}
-                              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
-                            >
-                              <Check className="size-3" />
-                              {isUpdating ? "..." : "Done"}
-                            </button>
-                          )}
-
-                          {task.status === "done" && (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                              <Check className="size-3.5" />
-                              Done
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })
+            return (
+              <section
+                key={column.status}
+                aria-label={column.title}
+                className={cn(
+                  "flex flex-col gap-3 rounded-2xl bg-muted/40 p-3.5",
+                  mobileTab !== column.status && "hidden md:flex",
                 )}
-
-                {remaining > 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLimits((prev) => ({
-                        ...prev,
-                        [column.status]: prev[column.status] + INITIAL_LIMIT,
-                      }))
-                    }
-                    className="rounded-lg py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground"
-                  >
-                    Show {Math.min(remaining, INITIAL_LIMIT)} more ({remaining}{" "}
-                    left)
-                  </button>
-                )}
-              </div>
-            </section>
-          );
-        })}
-        </div>
-      )}
-
-      {/* Compact Popup Modal */}
-      {isModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-task-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-          onClick={closeModal}
-        >
-          <Card
-            className="w-full max-w-md rounded-2xl shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <CardHeader className="flex flex-row items-start justify-between gap-4 pb-3">
-              <div>
-                <CardTitle id="create-task-title" className="text-base">
-                  New Task
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  Add a task to To Do and assign it to a team member.
-                </CardDescription>
-              </div>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={closeModal}
-                disabled={isCreating}
-                className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                <X className="size-4" />
-              </button>
-            </CardHeader>
-
-            <CardContent>
-              <form onSubmit={handleCreateTask} className="flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="task-title">Title</Label>
-                  <Input
-                    id="task-title"
-                    name="title"
-                    placeholder="e.g. Set up registration desk"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    maxLength={200}
-                    disabled={isCreating}
-                    autoFocus
-                    required
-                  />
+                <div className="flex items-center justify-between px-1">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={cn("size-2 rounded-full", column.dotClass)}
+                    />
+                    <h2 className="text-sm font-semibold">{column.title}</h2>
+                  </div>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {columnTasks.length}
+                  </span>
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="task-event">Event</Label>
-                  <select
-                    id="task-event"
-                    name="eventId"
-                    className={selectClassName}
-                    value={eventId}
-                    onChange={(e) => setEventId(e.target.value)}
-                    disabled={isCreating || events.length === 0}
-                    required
-                  >
-                    {events.length === 0 ? (
-                      <option value="">No events available</option>
-                    ) : (
-                      events.map((ev) => (
-                        <option key={ev.id} value={ev.id}>
-                          {ev.title}
-                        </option>
-                      ))
-                    )}
-                  </select>
-                </div>
+                <div className="flex flex-col gap-2.5">
+                  {columnTasks.length === 0 ? (
+                    <p className="rounded-xl border border-dashed bg-background/50 py-10 text-center text-xs text-muted-foreground">
+                      {column.emptyText}
+                    </p>
+                  ) : (
+                    visibleTasks.map((task) => (
+                      <TaskItem
+                        key={task.id}
+                        task={task}
+                        variant="card"
+                        isMine={task.assigneeId === currentUserId}
+                        isUpdating={updatingTaskId === task.id}
+                        eventColor={
+                          eventColorMap.get(task.eventId) ?? EVENT_COLORS[0]
+                        }
+                        showEventBadge={selectedEvent === "all"}
+                        onAdvance={handleAdvance}
+                      />
+                    ))
+                  )}
 
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="task-assignee">Assignee</Label>
-                  <select
-                    id="task-assignee"
-                    name="assigneeId"
-                    className={selectClassName}
-                    value={assigneeId}
-                    onChange={(e) => setAssigneeId(e.target.value)}
-                    disabled={isCreating || assignees.length === 0}
-                    required
-                  >
-                    {assignees.length === 0 ? (
-                      <option value="">No staff available</option>
-                    ) : (
-                      assignees.map((member) => (
-                        <option key={member.id} value={member.id}>
-                          {member.label}
-                        </option>
-                      ))
-                    )}
-                  </select>
+                  {remaining > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLimits((prev) => ({
+                          ...prev,
+                          [column.status]: prev[column.status] + INITIAL_LIMIT,
+                        }))
+                      }
+                      className="rounded-lg py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground"
+                    >
+                      Show {Math.min(remaining, INITIAL_LIMIT)} more (
+                      {remaining} left)
+                    </button>
+                  )}
                 </div>
-
-                {modalError && (
-                  <p
-                    role="alert"
-                    className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
-                  >
-                    {modalError}
-                  </p>
-                )}
-
-                <div className="flex items-center justify-end gap-2 pt-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={closeModal}
-                    disabled={isCreating}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={
-                      isCreating ||
-                      events.length === 0 ||
-                      assignees.length === 0
-                    }
-                  >
-                    {isCreating ? "Adding..." : "Add Task"}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+              </section>
+            );
+          })}
         </div>
       )}
+
+      <CreateTaskModal
+        isOpen={isModalOpen}
+        isCreating={isCreating}
+        title={title}
+        eventId={eventId}
+        assigneeId={assigneeId}
+        events={events}
+        assignees={assignees}
+        error={modalError}
+        onTitleChange={setTitle}
+        onEventChange={setEventId}
+        onAssigneeChange={setAssigneeId}
+        onClose={closeModal}
+        onSubmit={handleCreateTask}
+      />
     </div>
   );
 }
