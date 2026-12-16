@@ -39,7 +39,10 @@ create policy tasks_insert_staff
 on public.tasks
 for insert
 to authenticated
-with check (public.is_current_user_volunteer_or_admin());
+with check (
+  public.is_current_user_volunteer_or_admin()
+  and (created_by is null or created_by = (select auth.uid()))
+);
 
 drop policy if exists tasks_update_staff on public.tasks;
 create policy tasks_update_staff
