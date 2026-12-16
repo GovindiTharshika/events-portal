@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import { requireAdminOrVolunteer } from "@/lib/auth/require-role";
 import {
   TaskBoard,
@@ -28,7 +30,27 @@ type EventQueryRow = {
   title: string;
 };
 
-export default async function VolunteerTasksPage() {
+function TasksBoardSkeleton() {
+  return (
+    <div className="flex flex-col gap-6 animate-pulse">
+      <div className="h-10 w-full rounded-xl bg-muted/60" />
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        {[0, 1, 2].map((col) => (
+          <div
+            key={col}
+            className="flex flex-col gap-3 rounded-2xl bg-muted/40 p-3.5"
+          >
+            <div className="h-5 w-24 rounded bg-muted" />
+            <div className="h-24 rounded-xl bg-muted/70" />
+            <div className="h-24 rounded-xl bg-muted/70" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+async function VolunteerTasksContent() {
   const { supabase, user } = await requireAdminOrVolunteer();
 
   const [tasksResult, eventsResult, assigneesResult] = await Promise.all([
@@ -91,6 +113,18 @@ export default async function VolunteerTasksPage() {
   );
 
   return (
+    <TaskBoard
+      tasks={tasks}
+      events={events}
+      assignees={assignees}
+      currentUserId={user.id}
+      loadError={loadError}
+    />
+  );
+}
+
+export default function VolunteerTasksPage() {
+  return (
     <main className="w-full max-w-5xl mx-auto px-5 py-8 flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">
@@ -101,13 +135,9 @@ export default async function VolunteerTasksPage() {
         </p>
       </div>
 
-      <TaskBoard
-        tasks={tasks}
-        events={events}
-        assignees={assignees}
-        currentUserId={user.id}
-        loadError={loadError}
-      />
+      <Suspense fallback={<TasksBoardSkeleton />}>
+        <VolunteerTasksContent />
+      </Suspense>
     </main>
   );
 }
