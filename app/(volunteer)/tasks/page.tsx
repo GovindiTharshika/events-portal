@@ -63,7 +63,7 @@ async function VolunteerTasksContent() {
     supabase
       .from("events")
       .select("id, title")
-      .neq("status", "archived")
+      .eq("status", "published")
       .order("start_at", { ascending: true }),
     supabase.rpc("list_task_assignees"),
   ]);
