@@ -265,7 +265,12 @@ export default async function Home() {
           </div>
         </section>
 
-        <SiteFooter />
+        <div className="space-y-4">
+          <SiteFooter />
+          <p className="text-center text-xs text-muted-foreground">
+            Proudly developed by the SESC Dev Team
+          </p>
+        </div>
       </div>
     </main>
   );
