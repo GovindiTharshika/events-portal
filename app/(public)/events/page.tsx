@@ -9,7 +9,7 @@ async function getPublishedEvents(): Promise<Event[]> {
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id, slug, title, type, start_at, end_at, color_code, flyer_image_url, location",
+      "id, slug, title, type, start_at, end_at, color_code, flyer_image_url, location, capacity",
     )
     .eq("status", "published")
     .order("start_at", { ascending: true });
@@ -19,7 +19,36 @@ async function getPublishedEvents(): Promise<Event[]> {
     return [];
   }
 
-  return data ?? [];
+  const events = data ?? [];
+  const eventIdsWithCapacity = events
+    .filter((event) => event.capacity !== null)
+    .map((event) => event.id);
+
+  const registrationCounts = new Map<string, number>();
+
+  if (eventIdsWithCapacity.length > 0) {
+    const { data: registrations, error: registrationsError } = await supabase
+      .from("event_registrations")
+      .select("event_id")
+      .in("event_id", eventIdsWithCapacity)
+      .eq("status", "registered");
+
+    if (registrationsError) {
+      console.error("Error fetching registration counts", registrationsError);
+    } else {
+      for (const row of registrations ?? []) {
+        registrationCounts.set(
+          row.event_id,
+          (registrationCounts.get(row.event_id) ?? 0) + 1,
+        );
+      }
+    }
+  }
+
+  return events.map((event) => ({
+    ...event,
+    registrationCount: registrationCounts.get(event.id) ?? 0,
+  }));
 }
 
 export default async function EventsPage() {
