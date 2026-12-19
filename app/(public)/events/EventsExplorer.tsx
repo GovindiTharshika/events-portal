@@ -58,8 +58,10 @@ function EventCard({ event }: { event: Event }) {
   const capacity = event.capacity ?? 0;
   const rawPercentage =
     capacity <= 0 ? 100 : (event.registrationCount / capacity) * 100;
-  const percentage = Math.min(100, Math.max(0, Math.round(rawPercentage)));
   const isFull = hasCapacity && (capacity <= 0 || event.registrationCount >= capacity);
+  const percentage = isFull
+    ? 100
+    : Math.min(99, Math.max(0, Math.floor(rawPercentage)));
 
   return (
     <li>
