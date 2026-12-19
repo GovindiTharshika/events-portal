@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 
@@ -53,6 +54,52 @@ function formatDateRange(startIso: string, endIso: string) {
   return `${dateFormatter.format(start)} – ${dateFormatter.format(end)}`;
 }
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : "https://events.sliitsesc.org");
+
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const params = await props.params;
+  const supabase = await createClient();
+
+  const { data } = await supabase
+    .from("events")
+    .select("slug, title, description, flyer_image_url, status")
+    .eq("slug", params.slug)
+    .single();
+
+  if (!data || data.status !== "published") {
+    return {};
+  }
+
+  const url = `${siteUrl}/events/${data.slug}`;
+  const description =
+    data.description?.trim() || `${data.title} — SESC Events Portal`;
+  const image = data.flyer_image_url ?? `${siteUrl}/opengraph-image.png`;
+
+  return {
+    title: data.title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "website",
+      siteName: "SESC Events Portal",
+      title: data.title,
+      description,
+      url,
+      images: [{ url: image, alt: data.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: data.title,
+      description,
+      images: [image],
+    },
+  };
+}
+
 export default async function EventDetailPage(props: PageProps) {
   const params = await props.params;
   const supabase = await createClient();
@@ -74,6 +121,21 @@ export default async function EventDetailPage(props: PageProps) {
   }
 
   const event: Event = data;
+  const shareUrl = encodeURIComponent(`${siteUrl}/events/${event.slug}`);
+  const shareLinks = [
+    {
+      label: "WhatsApp",
+      href: `https://wa.me/?text=${encodeURIComponent(`${event.title} ${siteUrl}/events/${event.slug}`)}`,
+    },
+    {
+      label: "LinkedIn",
+      href: `https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`,
+    },
+    {
+      label: "Facebook",
+      href: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`,
+    },
+  ];
 
   let initiallyRegistered = false;
   let hasSecurityData = false;
@@ -188,6 +250,24 @@ export default async function EventDetailPage(props: PageProps) {
                 initiallyRegistered={initiallyRegistered}
                 hasSecurityData={hasSecurityData}
               />
+            </section>
+
+            <section className="rounded-lg border bg-card p-5 flex flex-col gap-2">
+              <h2 className="font-semibold text-lg">Share this event</h2>
+              <div className="flex flex-wrap gap-2">
+                {shareLinks.map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Share on ${link.label}`}
+                    className="inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
             </section>
           </aside>
         </div>
