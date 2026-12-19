@@ -20,27 +20,23 @@ async function getPublishedEvents(): Promise<Event[]> {
   }
 
   const events = data ?? [];
-  const eventIdsWithCapacity = events
-    .filter((event) => event.capacity !== null)
-    .map((event) => event.id);
+  const hasEventsWithCapacity = events.some((event) => event.capacity !== null);
 
   const registrationCounts = new Map<string, number>();
 
-  if (eventIdsWithCapacity.length > 0) {
-    const { data: registrations, error: registrationsError } = await supabase
-      .from("event_registrations")
-      .select("event_id")
-      .in("event_id", eventIdsWithCapacity)
-      .eq("status", "registered");
+  if (hasEventsWithCapacity) {
+    const { data: counts, error: countsError } = await supabase.rpc(
+      "get_published_event_registration_counts",
+    );
 
-    if (registrationsError) {
-      console.error("Error fetching registration counts", registrationsError);
+    if (countsError) {
+      console.error("Error fetching registration counts", countsError);
     } else {
-      for (const row of registrations ?? []) {
-        registrationCounts.set(
-          row.event_id,
-          (registrationCounts.get(row.event_id) ?? 0) + 1,
-        );
+      for (const row of (counts ?? []) as {
+        event_id: string;
+        registered_count: number | string;
+      }[]) {
+        registrationCounts.set(row.event_id, Number(row.registered_count) || 0);
       }
     }
   }
