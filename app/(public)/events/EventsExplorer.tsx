@@ -14,6 +14,8 @@ export type Event = {
   color_code: string | null;
   flyer_image_url: string | null;
   location: string | null;
+  capacity: number | null;
+  registrationCount: number;
 };
 
 type Category = "all" | "industry" | "campus";
@@ -52,6 +54,15 @@ function formatDateRange(startIso: string, endIso: string) {
 }
 
 function EventCard({ event }: { event: Event }) {
+  const hasCapacity = event.capacity !== null;
+  const capacity = event.capacity ?? 0;
+  const rawPercentage =
+    capacity <= 0 ? 100 : (event.registrationCount / capacity) * 100;
+  const isFull = hasCapacity && (capacity <= 0 || event.registrationCount >= capacity);
+  const percentage = isFull
+    ? 100
+    : Math.min(99, Math.max(0, Math.floor(rawPercentage)));
+
   return (
     <li>
       <Link
@@ -79,6 +90,41 @@ function EventCard({ event }: { event: Event }) {
           <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {event.type === "virtual" ? "Online" : event.location || "Onsite"}
           </p>
+          {hasCapacity && (
+            <div className="mt-3 space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span
+                  className={
+                    isFull
+                      ? "font-semibold text-red-600 dark:text-red-400"
+                      : "text-muted-foreground"
+                  }
+                >
+                  {isFull
+                    ? "Sold Out"
+                    : `${event.registrationCount} / ${capacity} registered`}
+                </span>
+                <span className="font-medium text-muted-foreground">
+                  {percentage}%
+                </span>
+              </div>
+              <div
+                role="progressbar"
+                aria-label={`${event.title} capacity`}
+                aria-valuenow={percentage}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                className="h-2 w-full overflow-hidden rounded-full bg-muted"
+              >
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    isFull ? "bg-red-600" : "bg-primary"
+                  }`}
+                  style={{ width: `${percentage}%` }}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </Link>
     </li>
