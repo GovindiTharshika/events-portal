@@ -159,6 +159,7 @@ export function EventRegistrationSection({
       switch (result.error) {
         case "EVENT_FULL":
           setError("This event is already full.");
+          router.refresh();
           break;
         case "ALREADY_REGISTERED":
           setRegistered(true);
