@@ -38,14 +38,29 @@ export default async function Home() {
     .limit(3);
 
   const weekEvents = (data ?? []) as WeekEvent[];
-  const { data: counts, error: countsError } = await supabase.rpc(
-    "get_published_event_registration_counts",
+  const hasWeekEventsWithCapacity = weekEvents.some(
+    (event) => event.capacity !== null,
   );
-  if (countsError) console.error("Error fetching event registration counts", countsError);
-  const registrationCounts = new Map<string, number>(
-    ((counts ?? []) as { event_id: string; registered_count: number | string }[])
-      .map((row) => [row.event_id, Number(row.registered_count) || 0]),
-  );
+  const registrationCounts = new Map<string, number>();
+
+  if (hasWeekEventsWithCapacity) {
+    const { data: counts, error: countsError } = await supabase.rpc(
+      "get_published_event_registration_counts",
+    );
+    if (countsError) {
+      console.error("Error fetching event registration counts", countsError);
+    } else {
+      for (const row of (counts ?? []) as {
+        event_id: string;
+        registered_count: number | string;
+      }[]) {
+        registrationCounts.set(
+          row.event_id,
+          Number(row.registered_count) || 0,
+        );
+      }
+    }
+  }
 
   const valuePoints = [
     "Join coding workshops, hackathons, and tech talks",
