@@ -128,15 +128,17 @@ export default async function EventDetailPage(props: PageProps) {
   const event: Event = data;
 
   let registrationCount = 0;
-  const { data: counts, error: countsError } = await supabase.rpc(
-    "get_published_event_registration_counts",
-  );
-  if (countsError) {
-    console.error("Error fetching event registration counts", countsError);
-  } else {
-    const count = ((counts ?? []) as { event_id: string; registered_count: number | string }[])
-      .find((row) => row.event_id === event.id);
-    registrationCount = Number(count?.registered_count) || 0;
+  if (event.capacity !== null) {
+    const { data: counts, error: countsError } = await supabase.rpc(
+      "get_published_event_registration_counts",
+    );
+    if (countsError) {
+      console.error("Error fetching event registration counts", countsError);
+    } else {
+      const count = ((counts ?? []) as { event_id: string; registered_count: number | string }[])
+        .find((row) => row.event_id === event.id);
+      registrationCount = Number(count?.registered_count) || 0;
+    }
   }
   const remainingSeats = event.capacity === null
     ? null
