@@ -13,6 +13,7 @@ type WeekEvent = {
   type: "onsite" | "virtual" | "industry_visit";
   location: string | null;
   flyer_image_url: string | null;
+  capacity: number | null;
 };
 
 function formatWeekEventDate(startIso: string) {
@@ -30,13 +31,21 @@ export default async function Home() {
 
   const { data } = await supabase
     .from("events")
-    .select("id, slug, title, start_at, type, location, flyer_image_url")
+    .select("id, slug, title, start_at, type, location, flyer_image_url, capacity")
     .eq("status", "published")
     .gte("start_at", new Date().toISOString())
     .order("start_at", { ascending: true })
     .limit(3);
 
   const weekEvents = (data ?? []) as WeekEvent[];
+  const { data: counts, error: countsError } = await supabase.rpc(
+    "get_published_event_registration_counts",
+  );
+  if (countsError) console.error("Error fetching event registration counts", countsError);
+  const registrationCounts = new Map<string, number>(
+    ((counts ?? []) as { event_id: string; registered_count: number | string }[])
+      .map((row) => [row.event_id, Number(row.registered_count) || 0]),
+  );
 
   const valuePoints = [
     "Join coding workshops, hackathons, and tech talks",
@@ -130,6 +139,10 @@ export default async function Home() {
                             ? "Online"
                             : event.location || "Onsite"}
                         </p>
+                        {event.capacity !== null && (() => {
+                          const remaining = Math.max(Number(event.capacity) - (registrationCounts.get(event.id) ?? 0), 0);
+                          return <p className={`mt-2 text-xs font-semibold ${remaining === 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}`}>{remaining === 0 ? "Full" : `${remaining} seats remaining`}</p>;
+                        })()}
                       </div>
                     </Link>
                   ))}

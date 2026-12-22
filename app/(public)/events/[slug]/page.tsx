@@ -57,6 +57,7 @@ type Event = {
   meeting_url: string | null;
   flyer_image_url: string | null;
   color_code: string | null;
+  capacity: number | null;
 };
 
 type PageProps = {
@@ -115,7 +116,7 @@ export default async function EventDetailPage(props: PageProps) {
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id, slug, title, description, type, start_at, end_at, location, meeting_url, flyer_image_url, color_code, status",
+      "id, slug, title, description, type, start_at, end_at, location, meeting_url, flyer_image_url, color_code, capacity, status",
     )
     .eq("slug", params.slug)
     .single();
@@ -125,6 +126,21 @@ export default async function EventDetailPage(props: PageProps) {
   }
 
   const event: Event = data;
+
+  let registrationCount = 0;
+  const { data: counts, error: countsError } = await supabase.rpc(
+    "get_published_event_registration_counts",
+  );
+  if (countsError) {
+    console.error("Error fetching event registration counts", countsError);
+  } else {
+    const count = ((counts ?? []) as { event_id: string; registered_count: number | string }[])
+      .find((row) => row.event_id === event.id);
+    registrationCount = Number(count?.registered_count) || 0;
+  }
+  const remainingSeats = event.capacity === null
+    ? null
+    : Math.max(event.capacity - registrationCount, 0);
 
   let initiallyRegistered = false;
   let hasSecurityData = false;
@@ -258,7 +274,13 @@ export default async function EventDetailPage(props: PageProps) {
                 isLoggedIn={Boolean(user)}
                 initiallyRegistered={initiallyRegistered}
                 hasSecurityData={hasSecurityData}
+                isFull={remainingSeats === 0}
               />
+              {remainingSeats !== null && (
+                <p className={`text-sm font-medium ${remainingSeats === 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}`}>
+                  {remainingSeats === 0 ? "Full" : `${remainingSeats} seats remaining`}
+                </p>
+              )}
               <div className="flex flex-col gap-1.5 pt-1">
                 {calendarUrl ? (
                   <Button

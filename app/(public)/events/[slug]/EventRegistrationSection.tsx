@@ -14,6 +14,7 @@ type Props = {
   isLoggedIn: boolean;
   initiallyRegistered: boolean;
   hasSecurityData: boolean;
+  isFull: boolean;
 };
 
 export function EventRegistrationSection({
@@ -22,6 +23,7 @@ export function EventRegistrationSection({
   isLoggedIn,
   initiallyRegistered,
   hasSecurityData: initiallyHasSecurityData,
+  isFull,
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -143,6 +145,7 @@ export function EventRegistrationSection({
 
       if (result.ok) {
         setRegistered(true);
+        router.refresh();
         return;
       }
 
@@ -170,6 +173,10 @@ export function EventRegistrationSection({
   // =======================================================================
   // 4. STATE: Default Render (Register Button + Security Modal)
   // =======================================================================
+  if (isFull) {
+    return <Button type="button" disabled className="w-full sm:w-auto">Full</Button>;
+  }
+
   return (
     <div className="flex flex-col gap-4">
       {/* The Main Registration Button */}

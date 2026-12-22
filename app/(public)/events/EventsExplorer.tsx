@@ -56,9 +56,12 @@ function formatDateRange(startIso: string, endIso: string) {
 function EventCard({ event }: { event: Event }) {
   const hasCapacity = event.capacity !== null;
   const capacity = event.capacity ?? 0;
+  const remainingSeats = hasCapacity
+    ? Math.max(capacity - event.registrationCount, 0)
+    : null;
   const rawPercentage =
     capacity <= 0 ? 100 : (event.registrationCount / capacity) * 100;
-  const isFull = hasCapacity && (capacity <= 0 || event.registrationCount >= capacity);
+  const isFull = hasCapacity && remainingSeats === 0;
   const percentage = isFull
     ? 100
     : Math.min(99, Math.max(0, Math.floor(rawPercentage)));
@@ -100,9 +103,7 @@ function EventCard({ event }: { event: Event }) {
                       : "text-muted-foreground"
                   }
                 >
-                  {isFull
-                    ? "Sold Out"
-                    : `${event.registrationCount} / ${capacity} registered`}
+                  {isFull ? "Full" : `${remainingSeats} seats remaining`}
                 </span>
                 <span className="font-medium text-muted-foreground">
                   {percentage}%
