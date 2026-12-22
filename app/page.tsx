@@ -128,39 +128,59 @@ export default async function Home() {
                 </p>
               ) : (
                 <div className="mt-3 space-y-3">
-                  {weekEvents.map((event) => (
-                    <Link
-                      key={event.id}
-                      href={`/events/${event.slug}`}
-                      className="block overflow-hidden rounded-xl border bg-card transition-colors hover:bg-accent/30"
-                    >
-                      {event.flyer_image_url ? (
-                        <div className="h-28 w-full overflow-hidden bg-muted">
-                          <Image
-                            src={event.flyer_image_url}
-                            alt={event.title}
-                            width={640}
-                            height={160}
-                            className="h-full w-full object-cover object-top"
-                            loading="lazy"
-                          />
+                  {weekEvents.map((event) => {
+                    const remaining =
+                      event.capacity === null
+                        ? null
+                        : Math.max(
+                            event.capacity -
+                              (registrationCounts.get(event.id) ?? 0),
+                            0,
+                          );
+
+                    return (
+                      <Link
+                        key={event.id}
+                        href={`/events/${event.slug}`}
+                        className="block overflow-hidden rounded-xl border bg-card transition-colors hover:bg-accent/30"
+                      >
+                        {event.flyer_image_url ? (
+                          <div className="h-28 w-full overflow-hidden bg-muted">
+                            <Image
+                              src={event.flyer_image_url}
+                              alt={event.title}
+                              width={640}
+                              height={160}
+                              className="h-full w-full object-cover object-top"
+                              loading="lazy"
+                            />
+                          </div>
+                        ) : null}
+                        <div className="p-3">
+                          <p className="text-sm font-semibold">{event.title}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {formatWeekEventDate(event.start_at)} •{" "}
+                            {event.type === "virtual"
+                              ? "Online"
+                              : event.location || "Onsite"}
+                          </p>
+                          {remaining !== null && (
+                            <p
+                              className={`mt-2 text-xs font-semibold ${
+                                remaining === 0
+                                  ? "text-red-600 dark:text-red-400"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
+                              {remaining === 0
+                                ? "Full"
+                                : `${remaining} ${remaining === 1 ? "seat" : "seats"} remaining`}
+                            </p>
+                          )}
                         </div>
-                      ) : null}
-                      <div className="p-3">
-                        <p className="text-sm font-semibold">{event.title}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {formatWeekEventDate(event.start_at)} •{" "}
-                          {event.type === "virtual"
-                            ? "Online"
-                            : event.location || "Onsite"}
-                        </p>
-                        {event.capacity !== null && (() => {
-                          const remaining = Math.max(Number(event.capacity) - (registrationCounts.get(event.id) ?? 0), 0);
-                          return <p className={`mt-2 text-xs font-semibold ${remaining === 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}`}>{remaining === 0 ? "Full" : `${remaining} seats remaining`}</p>;
-                        })()}
-                      </div>
-                    </Link>
-                  ))}
+                      </Link>
+                    );
+                  })}
                 </div>
               )}
             </div>
