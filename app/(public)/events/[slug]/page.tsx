@@ -280,7 +280,7 @@ export default async function EventDetailPage(props: PageProps) {
               />
               {remainingSeats !== null && (
                 <p className={`text-sm font-medium ${remainingSeats === 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}`}>
-                  {remainingSeats === 0 ? "Full" : `${remainingSeats} seats remaining`}
+                  {remainingSeats === 0 ? "Full" : `${remainingSeats} ${remainingSeats === 1 ? "seat" : "seats"} remaining`}
                 </p>
               )}
               <div className="flex flex-col gap-1.5 pt-1">
