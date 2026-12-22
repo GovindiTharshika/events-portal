@@ -103,7 +103,9 @@ function EventCard({ event }: { event: Event }) {
                       : "text-muted-foreground"
                   }
                 >
-                  {isFull ? "Full" : `${remainingSeats} seats remaining`}
+                  {isFull
+                    ? "Full"
+                    : `${remainingSeats} ${remainingSeats === 1 ? "seat" : "seats"} remaining`}
                 </span>
                 <span className="font-medium text-muted-foreground">
                   {percentage}%
