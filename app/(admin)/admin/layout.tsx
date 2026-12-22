@@ -1,84 +1,67 @@
-import { ReactNode } from "react";
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { ReactNode, Suspense } from "react";
+import { Plus } from "lucide-react";
+
+import { CommitteeHeader } from "@/components/committee-header";
+import { requireAdmin } from "@/lib/auth/require-role";
+import AdminLoading from "./loading";
 
 type Props = {
   children: ReactNode;
 };
 
-export default async function AdminLayout({ children }: Props) {
-  const cookieStore = await cookies();
-  const supabaseKey =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const links = [
+  { href: "/admin/events", label: "Events" },
+  { href: "/admin/audit-logs", label: "Audit log" },
+  { href: "/volunteer", label: "Door check-in" },
+];
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    supabaseKey!,
-    {
-      cookies: {
-        get(name: string) {
-          return cookieStore.get(name)?.value;
-        },
-      },
-    },
+// The frame renders instantly. The admin check and anything that needs the
+// signed-in user stream in behind Suspense (required with Cache Components).
+// Each admin page should still call requireAdmin() itself: layouts are not a
+// security boundary on client navigations.
+export default function AdminLayout({ children }: Props) {
+  return (
+    <>
+      <Suspense
+        fallback={<div className="h-[104px] border-b border-hair md:h-[68px]" />}
+      >
+        <SignedInAdminNav />
+      </Suspense>
+      <main className="wrap flex flex-1 flex-col gap-12 pb-28 pt-8 md:pt-12">
+        <Suspense fallback={<AdminLoading />}>
+          <AdminGate>{children}</AdminGate>
+        </Suspense>
+      </main>
+    </>
   );
+}
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/auth/login");
-  }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("is_admin")
-    .eq("id", user.id)
-    .single();
-
-  if (!profile?.is_admin) {
-    redirect("/events");
-  }
+async function SignedInAdminNav() {
+  const { user } = await requireAdmin();
+  const fullName = user.user_metadata?.full_name;
+  const name =
+    (typeof fullName === "string" && fullName.trim()) || user.email || "Admin";
 
   return (
-    <main className="min-h-screen w-full flex justify-center">
-      <div className="w-full max-w-5xl px-5 py-8 flex flex-col gap-6">
-        <header className="flex items-center justify-between gap-4 border-b pb-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">
-              SESC Events · Admin
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Manage events, registrations, and attendance.
-            </p>
-          </div>
-          <nav className="flex items-center gap-4 text-sm">
-            <Link
-              href="/admin/audit-logs"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Audit Logs
-            </Link>
-            <Link
-              href="/admin/events"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Events
-            </Link>
-            <Link
-              href="/events"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Back to site
-            </Link>
-          </nav>
-        </header>
-        {children}
-      </div>
-    </main>
+    <CommitteeHeader
+      home="/admin/events"
+      area="Admin"
+      links={links}
+      name={name}
+      action={
+        <Link href="/admin/events/new" className="btn-fill h-8 gap-1.5 px-3 text-[13px]">
+          <Plus className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+          <span className="sm:hidden">New</span>
+          <span className="hidden sm:inline">New event</span>
+        </Link>
+      }
+    />
   );
+}
+
+/** Redirects to login or /events unless the visitor is an admin. */
+async function AdminGate({ children }: { children: ReactNode }) {
+  await requireAdmin();
+  return <>{children}</>;
 }

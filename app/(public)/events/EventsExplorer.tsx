@@ -1,292 +1,239 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
+import { Search } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 
-export type Event = {
-  id: string;
-  slug: string;
-  title: string;
-  type: "onsite" | "virtual" | "industry_visit";
-  start_at: string;
-  end_at: string;
-  color_code: string | null;
-  flyer_image_url: string | null;
-  location: string | null;
-  capacity: number | null;
-  registrationCount: number;
-};
+import { EventRow } from "@/components/event-card";
+import { type EventSummary, isPast, monthKey } from "@/lib/event-display";
 
-type Category = "all" | "industry" | "campus";
+export type Event = EventSummary & { end_at: string };
+
+type Category = "all" | "campus" | "online" | "industry";
+type When = "upcoming" | "past";
 
 const categoryOptions: { value: Category; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "industry", label: "Industry Visits" },
-  { value: "campus", label: "Campus Events" },
+  { value: "campus", label: "Campus events" },
+  { value: "online", label: "Online" },
+  { value: "industry", label: "Industry visits" },
 ];
 
 function readCategory(value: string | null): Category {
-  return value === "industry" || value === "campus" ? value : "all";
+  return value === "industry" || value === "campus" || value === "online"
+    ? value
+    : "all";
 }
 
-function formatDateRange(startIso: string, endIso: string) {
-  const start = new Date(startIso);
-  const end = new Date(endIso);
-  const sameDay =
-    start.getFullYear() === end.getFullYear() &&
-    start.getMonth() === end.getMonth() &&
-    start.getDate() === end.getDate();
-  const dateFormatter = new Intl.DateTimeFormat("en", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-  const timeFormatter = new Intl.DateTimeFormat("en", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-
-  if (sameDay) {
-    return `${dateFormatter.format(start)} · ${timeFormatter.format(start)} – ${timeFormatter.format(end)}`;
-  }
-  return `${dateFormatter.format(start)} – ${dateFormatter.format(end)}`;
+function matchesCategory(event: Event, category: Category) {
+  if (category === "all") return true;
+  if (category === "industry") return event.type === "industry_visit";
+  if (category === "online") return event.type === "virtual";
+  return event.type === "onsite";
 }
 
-function EventCard({ event }: { event: Event }) {
-  const hasCapacity = event.capacity !== null;
-  const capacity = event.capacity ?? 0;
-  const rawPercentage =
-    capacity <= 0 ? 100 : (event.registrationCount / capacity) * 100;
-  const isFull = hasCapacity && (capacity <= 0 || event.registrationCount >= capacity);
-  const percentage = isFull
-    ? 100
-    : Math.min(99, Math.max(0, Math.floor(rawPercentage)));
-
-  return (
-    <li>
-      <Link
-        href={`/events/${event.slug}`}
-        className="group block overflow-hidden rounded-xl border bg-card transition-colors hover:bg-accent/30"
-      >
-        {event.flyer_image_url && (
-          <div className="aspect-[16/9] w-full overflow-hidden bg-muted">
-            <Image
-              src={event.flyer_image_url}
-              alt={event.title}
-              width={960}
-              height={540}
-              unoptimized
-              loading="lazy"
-              className="h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-[1.02]"
-            />
-          </div>
-        )}
-        <div className="p-4">
-          <h3 className="text-lg font-semibold">{event.title}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {formatDateRange(event.start_at, event.end_at)}
-          </p>
-          <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {event.type === "virtual" ? "Online" : event.location || "Onsite"}
-          </p>
-          {hasCapacity && (
-            <div className="mt-3 space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span
-                  className={
-                    isFull
-                      ? "font-semibold text-red-600 dark:text-red-400"
-                      : "text-muted-foreground"
-                  }
-                >
-                  {isFull
-                    ? "Sold Out"
-                    : `${event.registrationCount} / ${capacity} registered`}
-                </span>
-                <span className="font-medium text-muted-foreground">
-                  {percentage}%
-                </span>
-              </div>
-              <div
-                role="progressbar"
-                aria-label={`${event.title} capacity`}
-                aria-valuenow={percentage}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="h-2 w-full overflow-hidden rounded-full bg-muted"
-              >
-                <div
-                  className={`h-full rounded-full transition-all ${
-                    isFull ? "bg-red-600" : "bg-primary"
-                  }`}
-                  style={{ width: `${percentage}%` }}
-                />
-              </div>
-            </div>
-          )}
-        </div>
-      </Link>
-    </li>
-  );
-}
-
-function writeFiltersToUrl(pathname: string, query: string, category: Category) {
+function writeFiltersToUrl(
+  pathname: string,
+  filters: { q: string; category: Category; when: When },
+) {
   const params = new URLSearchParams(window.location.search);
-  const normalizedQuery = query;
 
-  if (normalizedQuery) params.set("q", normalizedQuery);
+  if (filters.q) params.set("q", filters.q);
   else params.delete("q");
 
-  if (category === "all") params.delete("category");
-  else params.set("category", category);
+  if (filters.category === "all") params.delete("category");
+  else params.set("category", filters.category);
+
+  if (filters.when === "past") params.set("when", "past");
+  else params.delete("when");
 
   const search = params.toString();
   window.history.replaceState(null, "", search ? `${pathname}?${search}` : pathname);
 }
 
-export function EventsExplorer({ events }: { events: Event[] }) {
+function groupByMonth(events: Event[]) {
+  const groups: { month: string; events: Event[] }[] = [];
+  for (const event of events) {
+    const month = monthKey(event.start_at);
+    const last = groups[groups.length - 1];
+    if (last && last.month === month) last.events.push(event);
+    else groups.push({ month, events: [event] });
+  }
+  return groups;
+}
+
+export function EventsExplorer({
+  events,
+  registeredIds = [],
+}: {
+  events: Event[];
+  registeredIds?: string[];
+}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const query = searchParams.get("q") ?? "";
-  const categoryFromUrl = readCategory(searchParams.get("category"));
+  const category = readCategory(searchParams.get("category"));
+  const when: When = searchParams.get("when") === "past" ? "past" : "upcoming";
+  const registered = new Set(registeredIds);
+  const filters = { q: query, category, when };
 
   const normalizedQuery = query.trim().toLowerCase();
-  const matchingEvents = events.filter((event) => {
-    const matchesQuery = event.title.toLowerCase().includes(normalizedQuery);
-    const matchesCategory =
-      categoryFromUrl === "all" ||
-      (categoryFromUrl === "industry" && event.type === "industry_visit") ||
-      (categoryFromUrl === "campus" && event.type !== "industry_visit");
-
-    return matchesQuery && matchesCategory;
-  });
-
-  const industryVisits = matchingEvents.filter(
-    (event) => event.type === "industry_visit",
+  const matching = events.filter(
+    (event) =>
+      matchesCategory(event, category) &&
+      (event.title.toLowerCase().includes(normalizedQuery) ||
+        (event.location ?? "").toLowerCase().includes(normalizedQuery)),
   );
-  const campusEvents = matchingEvents.filter(
-    (event) => event.type !== "industry_visit",
-  );
-
-  function updateQuery(value: string) {
-    writeFiltersToUrl(pathname, value, categoryFromUrl);
-  }
-
-  function updateCategory(category: Category) {
-    writeFiltersToUrl(pathname, query, category);
-  }
-
-  function clearFilters() {
-    writeFiltersToUrl(pathname, "", "all");
-  }
+  const upcoming = matching.filter((event) => !isPast(event));
+  const past = matching.filter((event) => isPast(event)).reverse();
+  const shown = when === "past" ? past : upcoming;
 
   return (
-    <div className="flex flex-col gap-8 pb-10">
-      <section
-        aria-label="Search and filter events"
-        className="flex flex-col gap-4 rounded-2xl border bg-card p-5 md:p-6"
+    <div className="flex flex-col">
+      <div
+        className="enter flex flex-col gap-4 border-b border-hair pb-5 lg:flex-row lg:items-center"
+        style={{ "--d": "80ms" } as React.CSSProperties}
       >
-        <label
-          htmlFor="event-search"
-          className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground"
-        >
-          Search events
-        </label>
-        <input
-          id="event-search"
-          type="search"
-          value={query}
-          onChange={(event) => updateQuery(event.target.value)}
-          placeholder="Search by event name..."
-          className="h-12 w-full rounded-xl border bg-background px-4 text-sm outline-none transition-shadow placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring md:max-w-xl"
-        />
-
         <div
-          className="flex flex-wrap gap-2"
           role="group"
           aria-label="Event category"
+          className="no-scrollbar -mx-[var(--pad)] flex gap-2 overflow-x-auto px-[var(--pad)] lg:mx-0 lg:px-0"
         >
           {categoryOptions.map((option) => (
             <button
               key={option.value}
               type="button"
-              aria-pressed={categoryFromUrl === option.value}
-              onClick={() => updateCategory(option.value)}
-              className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
-                categoryFromUrl === option.value
-                  ? "border-foreground bg-foreground text-background"
-                  : "bg-background text-foreground hover:bg-accent"
-              }`}
+              aria-pressed={category === option.value}
+              onClick={() =>
+                writeFiltersToUrl(pathname, { ...filters, category: option.value })
+              }
+              className="fbtn"
             >
               {option.label}
             </button>
           ))}
         </div>
-      </section>
+        <div className="flex items-center gap-3 lg:ml-auto">
+          <label className="relative min-w-0 flex-1 lg:w-[300px] lg:flex-none">
+            <span className="sr-only">Search events</span>
+            <Search
+              aria-hidden="true"
+              strokeWidth={1.5}
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) =>
+                writeFiltersToUrl(pathname, { ...filters, q: e.target.value })
+              }
+              placeholder="Search events or venues"
+              className="inp h-[34px] pl-10 text-sm"
+            />
+          </label>
+          <div className="seg shrink-0" role="group" aria-label="When">
+            <button
+              type="button"
+              aria-pressed={when === "upcoming"}
+              onClick={() => writeFiltersToUrl(pathname, { ...filters, when: "upcoming" })}
+            >
+              Upcoming
+            </button>
+            <button
+              type="button"
+              aria-pressed={when === "past"}
+              onClick={() => writeFiltersToUrl(pathname, { ...filters, when: "past" })}
+            >
+              Past
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p className="sr-only" aria-live="polite">
+        {shown.length} {when} {shown.length === 1 ? "event" : "events"}
+      </p>
 
       {events.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No events have been published yet. Please check back soon.
-        </p>
-      ) : matchingEvents.length === 0 ? (
-        <div className="rounded-2xl border bg-card p-8 text-center">
-          <p className="text-lg font-semibold">No events match your search.</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Try another name or clear your filters to see all events.
-          </p>
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="mt-4 inline-flex items-center rounded-md border bg-foreground px-4 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-90"
-          >
-            Clear filters
-          </button>
-        </div>
+        <EmptyState
+          title="No events published yet"
+          body="New workshops and visits appear here first. Check back soon."
+        />
+      ) : shown.length === 0 ? (
+        <EmptyState
+          title={
+            matching.length === 0
+              ? "No events found"
+              : when === "past"
+                ? "No past events match"
+                : "Nothing upcoming matches"
+          }
+          body={
+            matching.length === 0
+              ? "Try another word, or switch the filter back to All."
+              : when === "past"
+                ? "Switch to Upcoming to see what's next."
+                : "Switch to Past to see events that already happened."
+          }
+          action={
+            <button
+              type="button"
+              onClick={() =>
+                writeFiltersToUrl(pathname, { q: "", category: "all", when })
+              }
+              className="btn-line mt-6"
+            >
+              Clear filters
+            </button>
+          }
+        />
       ) : (
-        <div className="flex flex-col gap-12">
-          {industryVisits.length > 0 && (
-            <section className="rounded-2xl border bg-card p-5 md:p-6">
-              <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                    Featured Category
-                  </p>
-                  <h2 className="mt-2 text-2xl font-bold tracking-tight">
-                    Industry Visits
-                  </h2>
-                </div>
-                <span className="rounded-full border bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-                  Limited Seats
+        <div className="pt-9">
+          {groupByMonth(shown).map((group) => (
+            <section key={group.month} aria-label={group.month}>
+              <h2 className="month flex justify-between">
+                <span>{group.month}</span>
+                <span className="tabular">
+                  {group.events.length}{" "}
+                  {group.events.length === 1 ? "event" : "events"}
                 </span>
-              </div>
-              <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {industryVisits.map((event) => (
-                  <EventCard key={event.id} event={event} />
+              </h2>
+              <ul>
+                {group.events.map((event, i) => (
+                  <li
+                    key={event.id}
+                    className="enter"
+                    style={{ "--d": `${Math.min(i, 8) * 40}ms` } as React.CSSProperties}
+                  >
+                    <EventRow
+                      event={event}
+                      registered={registered.has(event.id)}
+                      past={when === "past"}
+                    />
+                  </li>
                 ))}
               </ul>
             </section>
-          )}
-
-          {campusEvents.length > 0 && (
-            <section className="rounded-2xl border bg-card p-5 md:p-6">
-              <div className="mb-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Explore More
-                </p>
-                <h2 className="mt-2 text-2xl font-bold tracking-tight">
-                  Campus Events
-                </h2>
-              </div>
-              <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {campusEvents.map((event) => (
-                  <EventCard key={event.id} event={event} />
-                ))}
-              </ul>
-            </section>
-          )}
+          ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function EmptyState({
+  title,
+  body,
+  action,
+}: {
+  title: string;
+  body: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="animate-fade-in py-20">
+      <p className="t-l">{title}</p>
+      <p className="mt-2 text-sm text-mut">{body}</p>
+      {action}
     </div>
   );
 }

@@ -1,21 +1,62 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Menu, Settings, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { LogoutButton } from "@/components/logout-button";
-import { ThemeSwitcher } from "@/components/theme-switcher";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 
+type SessionInfo = {
+  name: string;
+  isAdmin: boolean;
+  isVolunteer: boolean;
+};
+
+export function initialsOf(name: string) {
+  const parts = name.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
+  const letters = (parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "");
+  return (letters || name.slice(0, 2)).toUpperCase();
+}
+
+/** Admin and volunteer areas have their own chrome. */
+export function usesPortalChrome(pathname: string | null) {
+  return !(
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/volunteer") ||
+    pathname?.startsWith("/kiosk")
+  );
+}
+
+/** The SESC monogram, with a light-stroke version for the dark theme. */
+export function SescLogo() {
+  return (
+    <span className="relative block h-5 w-[33px] shrink-0">
+      <Image
+        src="/brand/sesc-mark.png"
+        alt=""
+        width={240}
+        height={145}
+        priority
+        className="h-5 w-auto dark:hidden"
+      />
+      <Image
+        src="/brand/sesc-mark-dark.png"
+        alt=""
+        width={240}
+        height={145}
+        priority
+        className="hidden h-5 w-auto dark:block"
+      />
+    </span>
+  );
+}
+
 export function Navbar() {
-  const pathname = usePathname();
-  const [email, setEmail] = useState<string | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isVolunteer, setIsVolunteer] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const pathname = usePathname() ?? "/";
+  const [session, setSession] = useState<SessionInfo | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -26,22 +67,31 @@ export function Navbar() {
       } = await supabase.auth.getUser();
 
       if (!user) {
-        setEmail(null);
-        setIsAdmin(false);
-        setIsVolunteer(false);
+        setSession(null);
+        setLoaded(true);
         return;
       }
 
-      setEmail(user.email ?? null);
-
       const { data: profile } = await supabase
         .from("profiles")
-        .select("is_admin, is_volunteer")
+        .select("full_name, is_admin, is_volunteer")
         .eq("id", user.id)
         .maybeSingle();
 
-      setIsAdmin(Boolean(profile?.is_admin));
-      setIsVolunteer(Boolean(profile?.is_volunteer));
+      const name =
+        profile?.full_name?.trim() ||
+        (typeof user.user_metadata?.full_name === "string"
+          ? user.user_metadata.full_name
+          : "") ||
+        user.email ||
+        "Student";
+
+      setSession({
+        name,
+        isAdmin: Boolean(profile?.is_admin),
+        isVolunteer: Boolean(profile?.is_volunteer),
+      });
+      setLoaded(true);
     };
 
     loadSession();
@@ -52,150 +102,88 @@ export function Navbar() {
       loadSession();
     });
 
-    return () => {
-      subscription.unsubscribe();
-    };
+    return () => subscription.unsubscribe();
   }, []);
 
-  const primaryLinkHref = isAdmin ? "/admin/events" : "/events";
-  const primaryLinkLabel = isAdmin ? "Dashboard" : "Events";
-  const showMyEventsLink = Boolean(email) && !isAdmin;
-  const showTasksLink = isAdmin || isVolunteer;
+  if (
+    !usesPortalChrome(pathname) ||
+    pathname.startsWith("/auth") ||
+    pathname.startsWith("/complete-profile")
+  )
+    return null;
 
-  if (pathname === "/kiosk") return null;
+  const links = [
+    { href: "/events", label: "Events", active: pathname.startsWith("/events") },
+    {
+      href: "/my-events",
+      label: "My Events",
+      active: pathname.startsWith("/my-events"),
+    },
+  ];
+  if (session?.isAdmin) {
+    links.push({ href: "/admin/events", label: "Admin", active: false });
+  }
+  if (session?.isAdmin || session?.isVolunteer) {
+    links.push({ href: "/volunteer", label: "Check-in", active: false });
+    links.push({
+      href: "/tasks",
+      label: "Tasks",
+      active: pathname.startsWith("/tasks"),
+    });
+  }
+
+  const onAccount = pathname.startsWith("/settings");
 
   return (
-    <nav className="w-full border-b border-b-foreground/10">
-      <div className="max-w-5xl mx-auto px-5 text-sm">
-        <div className="flex h-16 items-center justify-between gap-3">
-          <div className="flex items-center gap-4 font-semibold">
+    <header className="relative z-40 border-b border-hair bg-canvas">
+      <div className="wrap flex h-16 items-center gap-10 md:h-[68px]">
+        <Link
+          href="/"
+          aria-label="SESC Events, home"
+          className="inline-flex shrink-0 items-center gap-2.5 text-sm font-medium"
+        >
+          <SescLogo />
+          <span>
+            SESC <span className="font-light">Events</span>
+          </span>
+        </Link>
+
+        <nav aria-label="Main" className="mr-auto hidden gap-7 text-sm md:flex">
+          {links.map((link) => (
             <Link
-              href="/"
-              className="tracking-tight"
-              onClick={() => setIsMobileMenuOpen(false)}
+              key={link.href}
+              href={link.href}
+              aria-current={link.active ? "page" : undefined}
+              className="nav-a"
             >
-              SESC Events
+              {link.label}
             </Link>
-            <div className="hidden md:flex items-center gap-4 font-semibold">
-              <Link
-                href={primaryLinkHref}
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {primaryLinkLabel}
-              </Link>
-              {showMyEventsLink && (
-                <Link
-                  href="/my-events"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  My Events
-                </Link>
-              )}
-              {showTasksLink && (
-                <Link
-                  href="/tasks"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  Tasks
-                </Link>
-              )}
-            </div>
-          </div>
+          ))}
+        </nav>
 
-          <div className="hidden md:flex ml-auto items-center gap-2">
-            {email ? (
-              <div className="flex items-center gap-4">
-                Hey, {email}! <LogoutButton />
-              </div>
-            ) : (
-              <Button asChild size="sm" variant="default">
-                <Link href="/auth/login">Sign in</Link>
-              </Button>
-            )}
-            {email && (
-              <Button asChild variant="ghost" size="icon">
-                <Link href="/settings" aria-label="Settings" title="Settings">
-                  <Settings className="size-4" />
-                </Link>
-              </Button>
-            )}
-            <ThemeSwitcher />
-          </div>
-
-          <div className="md:hidden ml-auto flex items-center gap-2">
-            {email && (
-              <Button asChild variant="ghost" size="icon">
-                <Link href="/settings" aria-label="Settings" title="Settings">
-                  <Settings className="size-4" />
-                </Link>
-              </Button>
-            )}
-            <ThemeSwitcher />
-            <Button
-              variant="outline"
-              size="sm"
-              aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+        <div className="ml-auto flex items-center gap-5 text-sm md:ml-0">
+          <ThemeToggle />
+          {!loaded ? (
+            <span className="skeleton h-8 w-8 rounded-full" aria-hidden="true" />
+          ) : session ? (
+            <Link
+              href="/settings"
+              aria-label="Account"
+              title="Account"
+              aria-current={onAccount ? "page" : undefined}
+              className="inline-flex items-center"
             >
-              {isMobileMenuOpen ? (
-                <X className="size-4" />
-              ) : (
-                <Menu className="size-4" />
-              )}
-            </Button>
-          </div>
+              <span className="av" aria-hidden="true">
+                {initialsOf(session.name)}
+              </span>
+            </Link>
+          ) : (
+            <Link href="/auth/login" className="chip h-8 px-3">
+              Sign in
+            </Link>
+          )}
         </div>
-
-        {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-b-foreground/10 py-3 flex flex-col gap-3">
-            <div className="flex flex-col gap-2 font-medium">
-              <Link
-                href={primaryLinkHref}
-                className="text-muted-foreground hover:text-foreground transition-colors"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                {primaryLinkLabel}
-              </Link>
-              {showMyEventsLink && (
-                <Link
-                  href="/my-events"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  My Events
-                </Link>
-              )}
-              {showTasksLink && (
-                <Link
-                  href="/tasks"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  Tasks
-                </Link>
-              )}
-            </div>
-
-            {email ? (
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-xs text-muted-foreground truncate max-w-[70%]">
-                  Hey, {email}!
-                </p>
-                <LogoutButton />
-              </div>
-            ) : (
-              <Button asChild size="sm" variant="default" className="w-full">
-                <Link
-                  href="/auth/login"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  Sign in
-                </Link>
-              </Button>
-            )}
-          </div>
-        )}
       </div>
-    </nav>
+    </header>
   );
 }

@@ -2,10 +2,8 @@
 
 import { useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Star } from "lucide-react";
+import { Star } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { submitEventFeedback } from "./actions";
 
@@ -57,13 +55,10 @@ export function EventFeedbackButton({
 
   if (submitted) {
     return (
-      <div className="flex items-center gap-2 border-t px-4 py-3 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-        <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-        <span>
-          Feedback submitted
-          {submittedRating !== null ? ` (${submittedRating}/5)⭐` : ""}
-        </span>
-      </div>
+      <span className="tabular text-ok">
+        Feedback sent
+        {submittedRating !== null ? ` · ${submittedRating}/5` : ""}
+      </span>
     );
   }
 
@@ -115,16 +110,15 @@ export function EventFeedbackButton({
   };
 
   return (
-    <div className="flex flex-col items-start gap-2 border-t px-4 py-3">
-      <Button
+    <>
+      <button
         type="button"
-        variant="default"
-        size="sm"
+        className="transition-colors hover:text-ink"
         onClick={openModal}
         disabled={isPending}
       >
-        Leave Feedback
-      </Button>
+        Leave feedback
+      </button>
 
       {isOpen && (
         <div
@@ -132,23 +126,20 @@ export function EventFeedbackButton({
           aria-modal="true"
           aria-labelledby={titleId}
           aria-describedby={descriptionId}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-[rgb(10_12_30/0.5)] p-4"
           onClick={closeModal}
         >
           <div
-            className="relative w-full max-w-md rounded-xl border bg-background p-6 shadow-xl"
+            className="relative w-full max-w-md animate-pop rounded-2xl border border-edge bg-panel p-6 text-ink"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-5">
-              <h2 id={titleId} className="text-xl font-bold">
-                Leave Feedback
+              <h2 id={titleId} className="t-l">
+                Leave feedback
               </h2>
-              <p
-                id={descriptionId}
-                className="mt-1.5 text-sm text-muted-foreground"
-              >
+              <p id={descriptionId} className="mt-3 text-sm text-mut">
                 Rate your experience for{" "}
-                <span className="font-medium text-foreground">
+                <span className="text-ink">
                   {eventTitle}
                 </span>
                 .
@@ -157,7 +148,7 @@ export function EventFeedbackButton({
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-5">
               <div className="flex flex-col gap-2">
-                <Label>Rating (1 to 5 stars)</Label>
+                <p className="text-sm">Rating (1 to 5 stars)</p>
                 <div
                   role="radiogroup"
                   aria-label="Event rating"
@@ -182,10 +173,8 @@ export function EventFeedbackButton({
                           setError(null);
                         }}
                         className={cn(
-                          "rounded-md p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
-                          isFilled
-                            ? "text-amber-500"
-                            : "text-muted-foreground/40 hover:text-amber-400",
+                          "rounded-md p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ind disabled:pointer-events-none disabled:opacity-50",
+                          isFilled ? "text-low" : "text-faint hover:text-low",
                         )}
                       >
                         <Star
@@ -198,7 +187,7 @@ export function EventFeedbackButton({
                       </button>
                     );
                   })}
-                  <span className="ml-2 text-xs text-muted-foreground">
+                  <span className="ml-2 text-xs text-mut">
                     {rating !== null
                       ? `${rating} out of 5`
                       : "Select a rating"}
@@ -208,8 +197,10 @@ export function EventFeedbackButton({
 
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor={commentId}>Comments (optional)</Label>
-                  <span className="text-xs text-muted-foreground">
+                  <label htmlFor={commentId} className="text-sm">
+                    Comments (optional)
+                  </label>
+                  <span className="tabular text-xs text-mut">
                     {comment.length}/{MAX_FEEDBACK_COMMENT_LENGTH}
                   </span>
                 </div>
@@ -221,33 +212,33 @@ export function EventFeedbackButton({
                   onChange={(event) => setComment(event.target.value)}
                   disabled={isPending}
                   placeholder="Share what you enjoyed or what could be improved..."
-                  className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inp h-auto w-full py-2.5 disabled:cursor-not-allowed disabled:opacity-50"
                 />
               </div>
 
               {error && (
-                <p className="text-sm text-red-500" role="alert">
+                <p className="text-sm text-full" role="alert">
                   {error}
                 </p>
               )}
 
-              <div className="flex justify-end gap-3">
-                <Button
+              <div className="flex flex-wrap justify-end gap-3">
+                <button
                   type="button"
-                  variant="ghost"
+                  className="btn-line"
                   onClick={closeModal}
                   disabled={isPending}
                 >
                   Cancel
-                </Button>
-                <Button type="submit" disabled={isPending}>
-                  {isPending ? "Submitting..." : "Submit Feedback"}
-                </Button>
+                </button>
+                <button type="submit" className="btn-fill" disabled={isPending}>
+                  {isPending ? "Submitting…" : "Submit feedback"}
+                </button>
               </div>
             </form>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

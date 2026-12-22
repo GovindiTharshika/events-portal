@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SESC Events — Foundations</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff}
+a{color:inherit;text-decoration:none}
+.n{font-variant-numeric:tabular-nums}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.96)}}@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes grow{from{transform:scaleX(0)}}@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,102,0,.55)}100%{box-shadow:0 0 0 9px rgba(255,102,0,0)}}
+@keyframes shimmer{from{background-position:-500px 0}to{background-position:500px 0}}@keyframes sweep{0%,100%{top:14px}50%{top:226px}}@keyframes draw{from{stroke-dashoffset:32}}
+.a{animation:up .55s cubic-bezier(.2,.7,.2,1) both}.fade{animation:fade .25s ease both}.pop{animation:pop .32s cubic-bezier(.2,.8,.2,1) both}.sheet{animation:sheet .42s cubic-bezier(.2,.8,.2,1) both}
+.bar{transform-origin:left;animation:grow 1s cubic-bezier(.2,.7,.2,1) .25s both}.live{animation:pulse 1.6s ease-out infinite}
+.card{transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s}.card:hover{transform:translateY(-3px);box-shadow:0 16px 32px -18px rgba(17,19,34,.28)}
+.cv{transition:transform .5s cubic-bezier(.2,.7,.2,1)}.card:hover .cv{transform:scale(1.04)}
+.btn{transition:transform .12s,filter .2s,background-color .2s}.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}
+.chip{transition:background-color .2s,color .2s,border-color .2s}.row{transition:background-color .15s}@media (max-width:640px){.dnav{display:none!important}.mob{flex-basis:100%!important;border-left:0!important}}.hs{overflow-x:auto;scrollbar-width:none}.hs::-webkit-scrollbar{display:none}.row:hover{background:#F8F8FA}
+.sk{background:linear-gradient(90deg,#ECEDF1 0,#F6F7F9 50%,#ECEDF1 100%);background-size:1000px 100%;animation:shimmer 1.4s linear infinite}
+.sweep{animation:sweep 2.4s ease-in-out infinite}.check path{stroke-dasharray:32;animation:draw .5s .2s both}
+input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,select:focus,textarea:focus{outline:none;border-color:#253171;box-shadow:0 0 0 4px #E3E6F4}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:1440px;box-sizing:border-box;padding:72px;background:#fff;display:flex;flex-direction:column;gap:56px;font-family:Inter,system-ui,sans-serif;color:#111322;letter-spacing:-.011em">
+<h1 style="margin:0;font-size:64px;line-height:1;font-weight:800;letter-spacing:-.045em">SESC Events <span style="color:#253171">UI kit</span></h1>
+
+<section style="display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-.03em">Colour</h2>
+<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px">
+<div style="display:flex;flex-direction:column;gap:8px"><div style="height:110px;border-radius:18px;background:#253171"></div><b style="font-size:14px">SESC Indigo</b><span class="n" style="font-size:13px;color:#5A5F73">#253171 · brand, actions</span></div>
+<div style="display:flex;flex-direction:column;gap:8px"><div style="height:110px;border-radius:18px;background:#FF6600"></div><b style="font-size:14px">SESC Orange</b><span class="n" style="font-size:13px;color:#5A5F73">#FF6600 · live dot only</span></div>
+<div style="display:flex;flex-direction:column;gap:8px"><div style="height:110px;border-radius:18px;background:#111322"></div><b style="font-size:14px">Ink</b><span class="n" style="font-size:13px;color:#5A5F73">#111322</span></div>
+<div style="display:flex;flex-direction:column;gap:8px"><div style="height:110px;border-radius:18px;background:#5A5F73"></div><b style="font-size:14px">Muted</b><span class="n" style="font-size:13px;color:#5A5F73">#5A5F73</span></div>
+<div style="display:flex;flex-direction:column;gap:8px"><div style="height:110px;border-radius:18px;background:#F3F4F7"></div><b style="font-size:14px">Surface</b><span class="n" style="font-size:13px;color:#5A5F73">#F3F4F7</span></div>
+<div style="display:flex;flex-direction:column;gap:8px"><div style="height:110px;border-radius:18px;border:1px solid #ECEDF1"></div><b style="font-size:14px">Line</b><span class="n" style="font-size:13px;color:#5A5F73">#ECEDF1</span></div>
+</div>
+<div style="display:flex;gap:12px;align-items:center"><span style="font-size:14px;font-weight:600;width:110px">Event covers</span><span style="width:56px;height:42px;border-radius:10px;background:#253171"></span><span style="width:56px;height:42px;border-radius:10px;background:#DCEBFB"></span><span style="width:56px;height:42px;border-radius:10px;background:#F6E7CF"></span><span style="width:56px;height:42px;border-radius:10px;background:#DDF1E6"></span><span style="width:56px;height:42px;border-radius:10px;background:#F8E1E7"></span><span style="width:56px;height:42px;border-radius:10px;background:#1E2130"></span><span style="font-size:13px;color:#5A5F73">Soft covers when an event has no flyer · green / amber / red for seats left</span></div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-.03em">Type · Inter</h2>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:baseline;gap:32px"><span class="n" style="width:140px;font-size:13px;color:#5A5F73">76 / 800 / −4.5%</span><span style="font-size:76px;line-height:1;font-weight:800;letter-spacing:-.045em">What's on</span></div>
+<div style="display:flex;align-items:baseline;gap:32px"><span class="n" style="width:140px;font-size:13px;color:#5A5F73">28 / 800 / −3%</span><span style="font-size:28px;font-weight:800;letter-spacing:-.03em">Upcoming</span></div>
+<div style="display:flex;align-items:baseline;gap:32px"><span class="n" style="width:140px;font-size:13px;color:#5A5F73">17 / 700</span><span style="font-size:17px;font-weight:700">Git &amp; GitHub for Teams</span></div>
+<div style="display:flex;align-items:baseline;gap:32px"><span class="n" style="width:140px;font-size:13px;color:#5A5F73">14 / 400</span><span class="n" style="font-size:14px;color:#5A5F73">Thu · 6.30 pm · G-1302</span></div>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-.03em">Motion</h2>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;font-size:14px">
+<div class="a" style="background:#F6F7F9;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:6px"><b>Enter</b><span style="color:#5A5F73">Fade up 14px · 550 ms · 60–70 ms stagger</span></div>
+<div class="card" style="background:#F6F7F9;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:6px"><b>Hover a card</b><span style="color:#5A5F73">Lift 3px + soft shadow · cover zooms 4%</span></div>
+<div style="background:#F6F7F9;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px"><b>Seat bar</b><div style="height:6px;border-radius:3px;background:#ECEDF1;overflow:hidden"><div class="bar" style="width:63%;height:6px;background:#253171"></div></div><span style="color:#5A5F73">Fills in on load · 1 s</span></div>
+<div style="background:#F6F7F9;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="display:flex;align-items:center;gap:8px"><span class="live" style="width:8px;height:8px;border-radius:50%;background:#FF6600"></span>Live dot</b><span style="color:#5A5F73">Pulse · sheets slide up · dialogs pop · reduced-motion respected</span></div>
+</div>
+</section>
+<section style="display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-.03em">Components</h2>
+<div style="display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start">
+<div style="display:flex;flex-direction:column;gap:12px;align-items:flex-start">
+<button style="height:52px;padding:0 28px;border-radius:999px;border:0;background:#253171;color:#fff;font:inherit;font-size:16px;font-weight:700">Register</button>
+<button style="height:44px;padding:0 20px;border-radius:999px;border:1px solid #DADCE3;background:#fff;font:inherit;font-size:15px;font-weight:600">Save draft</button>
+<button style="height:40px;padding:0 16px;border-radius:999px;border:0;background:#FDECEC;color:#B42318;font:inherit;font-size:14px;font-weight:700">Delete</button>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;gap:8px"><span style="height:44px;padding:0 18px;border-radius:999px;background:#111322;color:#fff;display:flex;align-items:center;font-size:14px;font-weight:600">All</span><span style="height:44px;padding:0 18px;border-radius:999px;border:1px solid #DADCE3;display:flex;align-items:center;font-size:14px;font-weight:600">Workshops</span></div>
+<input aria-label="Search sample" placeholder="Search events" style="height:52px;width:300px;padding:0 20px;border:0;border-radius:999px;background:#F3F4F7;font:inherit;font-size:16px">
+<input aria-label="Field sample" placeholder="IT22XXXXXX" style="height:50px;width:300px;padding:0 14px;border:1px solid #DADCE3;border-radius:12px;font:inherit;font-size:16px">
+</div>
+<div style="width:260px;display:flex;flex-direction:column;gap:14px">
+<div style="aspect-ratio:4/3;border-radius:16px;background:#253171;color:#fff;padding:16px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between"><span class="n" style="align-self:flex-start;background:#fff;color:#111322;border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;line-height:1.05"><b style="font-size:19px;font-weight:800">10</b><span style="font-size:11px;font-weight:600;color:#5A5F73">DEC</span></span><span style="font-size:22px;line-height:1.1;font-weight:800;letter-spacing:-.03em">Git &amp; GitHub<br>for Teams</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:17px;font-weight:700">Git &amp; GitHub for Teams</span><span class="n" style="font-size:14px;color:#5A5F73">Thu · 6.30 pm · G-1302</span></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:#EAF6EF;color:#155B35">Published</span>
+<span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:#F3F4F7;color:#3B3F52">Draft</span>
+<span style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:#111322;color:#fff;align-self:flex-start">Full</span>
+<span style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600"><span style="width:8px;height:8px;border-radius:50%;background:#FF6600"></span>Live</span>
+</div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
