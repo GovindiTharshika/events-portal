@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { Menu, Settings, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { LogoutButton } from "@/components/logout-button";
@@ -14,6 +14,7 @@ export function Navbar() {
   const pathname = usePathname();
   const [email, setEmail] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isVolunteer, setIsVolunteer] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -27,6 +28,7 @@ export function Navbar() {
       if (!user) {
         setEmail(null);
         setIsAdmin(false);
+        setIsVolunteer(false);
         return;
       }
 
@@ -34,11 +36,12 @@ export function Navbar() {
 
       const { data: profile } = await supabase
         .from("profiles")
-        .select("is_admin")
+        .select("is_admin, is_volunteer")
         .eq("id", user.id)
         .maybeSingle();
 
       setIsAdmin(Boolean(profile?.is_admin));
+      setIsVolunteer(Boolean(profile?.is_volunteer));
     };
 
     loadSession();
@@ -57,6 +60,7 @@ export function Navbar() {
   const primaryLinkHref = isAdmin ? "/admin/events" : "/events";
   const primaryLinkLabel = isAdmin ? "Dashboard" : "Events";
   const showMyEventsLink = Boolean(email) && !isAdmin;
+  const showTasksLink = isAdmin || isVolunteer;
 
   if (pathname === "/kiosk") return null;
 
@@ -87,6 +91,14 @@ export function Navbar() {
                   My Events
                 </Link>
               )}
+              {showTasksLink && (
+                <Link
+                  href="/tasks"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  Tasks
+                </Link>
+              )}
             </div>
           </div>
 
@@ -100,10 +112,24 @@ export function Navbar() {
                 <Link href="/auth/login">Sign in</Link>
               </Button>
             )}
+            {email && (
+              <Button asChild variant="ghost" size="icon">
+                <Link href="/settings" aria-label="Settings" title="Settings">
+                  <Settings className="size-4" />
+                </Link>
+              </Button>
+            )}
             <ThemeSwitcher />
           </div>
 
           <div className="md:hidden ml-auto flex items-center gap-2">
+            {email && (
+              <Button asChild variant="ghost" size="icon">
+                <Link href="/settings" aria-label="Settings" title="Settings">
+                  <Settings className="size-4" />
+                </Link>
+              </Button>
+            )}
             <ThemeSwitcher />
             <Button
               variant="outline"
@@ -137,6 +163,15 @@ export function Navbar() {
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   My Events
+                </Link>
+              )}
+              {showTasksLink && (
+                <Link
+                  href="/tasks"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  Tasks
                 </Link>
               )}
             </div>
