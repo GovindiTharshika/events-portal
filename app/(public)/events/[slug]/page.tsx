@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { CalendarPlus } from "lucide-react";
@@ -105,30 +106,33 @@ function formatDateRange(startIso: string, endIso: string | null) {
   return `${dateFormatter.format(start)} – ${dateFormatter.format(end)}`;
 }
 
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_URL
-    ? `https://${process.env.VERCEL_URL}`
-    : "https://events.sliitsesc.org");
+
+const getEvent = cache(async (slug: string) => {
+  const supabase = await createClient();
+
+  return supabase
+    .from("events")
+    .select(
+      "id, slug, title, description, type, start_at, end_at, location, meeting_url, flyer_image_url, color_code, status",
+    )
+    .eq("slug", slug)
+    .single();
+});
 
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const params = await props.params;
-  const supabase = await createClient();
-
-  const { data } = await supabase
-    .from("events")
-    .select("slug, title, description, flyer_image_url, status")
-    .eq("slug", params.slug)
-    .single();
+  const { data } = await getEvent(params.slug);
 
   if (!data || data.status !== "published") {
     return {};
   }
 
-  const url = `${siteUrl}/events/${data.slug}`;
+  const url = buildEventPageUrl(getSiteBaseUrl(), data.slug);
   const description =
     data.description?.trim() || `${data.title} — SESC Events Portal`;
-  const image = data.flyer_image_url ?? `${siteUrl}/opengraph-image.png`;
+  const image =
+    data.flyer_image_url?.trim() ||
+    new URL("/opengraph-image.png", url).toString();
 
   return {
     title: data.title,
@@ -159,34 +163,13 @@ export default async function EventDetailPage(props: PageProps) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data, error } = await supabase
-    .from("events")
-    .select(
-      "id, slug, title, description, type, start_at, end_at, location, meeting_url, flyer_image_url, color_code, status",
-    )
-    .eq("slug", params.slug)
-    .single();
+  const { data, error } = await getEvent(params.slug);
 
   if (error || !data || data.status !== "published") {
     notFound();
   }
 
   const event: Event = data;
-  const shareUrl = encodeURIComponent(`${siteUrl}/events/${event.slug}`);
-  const shareLinks = [
-    {
-      label: "WhatsApp",
-      href: `https://wa.me/?text=${encodeURIComponent(`${event.title} ${siteUrl}/events/${event.slug}`)}`,
-    },
-    {
-      label: "LinkedIn",
-      href: `https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`,
-    },
-    {
-      label: "Facebook",
-      href: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`,
-    },
-  ];
 
   let initiallyRegistered = false;
   let hasSecurityData = false;
@@ -217,6 +200,21 @@ export default async function EventDetailPage(props: PageProps) {
   const formattedDateRange = formatDateRange(event.start_at, event.end_at);
   const showMeetingUrl = event.type === "virtual" && Boolean(event.meeting_url);
   const eventUrl = buildEventPageUrl(getSiteBaseUrl(), event.slug);
+  const encodedEventUrl = encodeURIComponent(eventUrl);
+  const shareLinks = [
+    {
+      label: "WhatsApp",
+      href: `https://wa.me/?text=${encodeURIComponent(`${event.title} ${eventUrl}`)}`,
+    },
+    {
+      label: "LinkedIn",
+      href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedEventUrl}`,
+    },
+    {
+      label: "Facebook",
+      href: `https://www.facebook.com/sharer/sharer.php?u=${encodedEventUrl}`,
+    },
+  ];
   const calendarUrl = buildGoogleCalendarUrl({
     title: event.title,
     description: event.description,
@@ -360,16 +358,16 @@ export default async function EventDetailPage(props: PageProps) {
               <h2 className="font-semibold text-lg">Share this event</h2>
               <div className="flex flex-wrap gap-2">
                 {shareLinks.map((link) => (
-                  <a
-                    key={link.label}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Share on ${link.label}`}
-                    className="inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-muted"
-                  >
-                    {link.label}
-                  </a>
+                  <Button key={link.label} asChild variant="outline">
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Share on ${link.label}`}
+                    >
+                      {link.label}
+                    </a>
+                  </Button>
                 ))}
               </div>
             </section>
