@@ -37,9 +37,13 @@ async function SignedInHeader() {
         isAdmin
           ? [
               { href: "/volunteer", label: "Today" },
+              { href: "/tasks", label: "Tasks" },
               { href: "/admin/events", label: "Admin" },
             ]
-          : []
+          : [
+              { href: "/volunteer", label: "Today" },
+              { href: "/tasks", label: "Tasks" },
+            ]
       }
     />
   );

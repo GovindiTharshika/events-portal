@@ -9,6 +9,7 @@ import {
   flyerPalette,
   monthOf,
   placeOf,
+  seatsLeft,
   shortDate,
   timeOf,
   typeLabel,
@@ -211,6 +212,25 @@ export function EventTag({
   return null;
 }
 
+/** "N seats left" or "Full", coloured as in the design. */
+export function SeatCount({ event }: { event: EventSummary }) {
+  const left = seatsLeft(event);
+  if (left === null) return null;
+  if (left === 0) {
+    return <span className="text-sm font-medium text-full">Full</span>;
+  }
+  return (
+    <span
+      className={cn(
+        "tabular text-sm font-medium",
+        left <= 10 ? "text-low" : "text-ok",
+      )}
+    >
+      {left} {left === 1 ? "seat" : "seats"} left
+    </span>
+  );
+}
+
 /** One line of the events list: stamp, flyer thumbnail, title, time, seats. */
 export function EventRow({
   event,
@@ -241,8 +261,10 @@ export function EventRow({
       <span className="r-seat flex justify-end">
         {past ? (
           <span className="tag">Ended</span>
-        ) : (
+        ) : registered || seatsLeft(event) === null ? (
           <EventTag event={event} registered={registered} />
+        ) : (
+          <SeatCount event={event} />
         )}
       </span>
       <ArrowRight className="go h-4 w-4" strokeWidth={1.5} aria-hidden="true" />

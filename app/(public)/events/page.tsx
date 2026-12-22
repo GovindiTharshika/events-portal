@@ -35,7 +35,35 @@ async function getData() {
     registeredIds = (regs ?? []).map((r) => r.event_id as string);
   }
 
-  return { events: (data ?? []) as Event[], registeredIds };
+  const events = (data ?? []) as Event[];
+
+  // Seat counts (aggregate only) for events that have a capacity.
+  const registrationCounts = new Map<string, number>();
+  if (events.some((event) => event.capacity != null)) {
+    const { data: counts, error: countsError } = await supabase.rpc(
+      "get_published_event_registration_counts",
+    );
+
+    if (countsError) {
+      console.error("Error fetching registration counts", countsError);
+    } else {
+      for (const row of (counts ?? []) as {
+        event_id: string;
+        registered_count: number | string;
+      }[]) {
+        registrationCounts.set(row.event_id, Number(row.registered_count) || 0);
+      }
+    }
+  }
+
+  return {
+    events: events.map((event) =>
+      registrationCounts.has(event.id)
+        ? { ...event, registrationCount: registrationCounts.get(event.id) }
+        : event,
+    ),
+    registeredIds,
+  };
 }
 
 export default async function EventsPage() {

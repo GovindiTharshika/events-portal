@@ -125,6 +125,11 @@ export function Navbar() {
   }
   if (session?.isAdmin || session?.isVolunteer) {
     links.push({ href: "/volunteer", label: "Check-in", active: false });
+    links.push({
+      href: "/tasks",
+      label: "Tasks",
+      active: pathname.startsWith("/tasks"),
+    });
   }
 
   const onAccount = pathname.startsWith("/settings");

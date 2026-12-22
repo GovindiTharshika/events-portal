@@ -329,6 +329,9 @@ export default async function Home() {
 
       <div className="mt-auto pt-16">
         <SiteFooter />
+        <p className="wrap -mt-6 pb-10 text-center text-xs text-mut">
+          Proudly developed by the SESC Dev Team
+        </p>
       </div>
     </main>
   );

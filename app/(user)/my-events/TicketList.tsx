@@ -8,6 +8,7 @@ import { Flyer } from "@/components/event-card";
 import { gsap, motionOK } from "@/lib/gsap";
 import { type EventSummary, typeLabel } from "@/lib/event-display";
 import { CancelRegistrationButton } from "./CancelRegistrationButton";
+import { EventFeedbackButton } from "./EventFeedbackButton";
 import { QrTicketPreview } from "./QrTicketPreview";
 
 export type Ticket = {
@@ -20,6 +21,10 @@ export type Ticket = {
   time: string;
   place: string;
   event: EventSummary & { meeting_url: string | null };
+  /** Post-event feedback (attended, ended events only). */
+  submittedRating: number | null;
+  hasSubmittedFeedback: boolean;
+  showFeedbackAction: boolean;
 };
 
 export function TicketList({
@@ -76,6 +81,14 @@ export function TicketList({
                 >
                   Event details
                 </Link>
+                {ticket.past && ticket.showFeedbackAction && (
+                  <EventFeedbackButton
+                    eventId={ticket.event.id}
+                    eventTitle={ticket.event.title}
+                    initiallySubmitted={ticket.hasSubmittedFeedback}
+                    initialRating={ticket.submittedRating}
+                  />
+                )}
                 {!ticket.past && (
                   <>
                     <a

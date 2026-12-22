@@ -14,7 +14,18 @@ export type EventSummary = {
   color_code: string | null;
   flyer_image_url: string | null;
   capacity?: number | null;
+  /** Active registrations, from get_published_event_registration_counts. */
+  registrationCount?: number;
 };
+
+/**
+ * Seats left for events with a capacity and a known registration count,
+ * or null when the event has no limit or the count is unavailable.
+ */
+export function seatsLeft(event: EventSummary): number | null {
+  if (event.capacity == null || event.registrationCount == null) return null;
+  return Math.max(event.capacity - event.registrationCount, 0);
+}
 
 const TZ = "Asia/Colombo";
 

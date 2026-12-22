@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { CalendarPlus } from "lucide-react";
 
@@ -83,6 +85,56 @@ function duration(startIso: string, endIso: string | null) {
   return `${Number.isInteger(hours) ? hours : hours.toFixed(1)} h`;
 }
 
+// Shared by generateMetadata and the page (one query per request). The
+// meeting link is loaded separately, only for registered students.
+const getEvent = cache(async (slug: string) => {
+  const supabase = await createClient();
+
+  return supabase
+    .from("events")
+    .select(
+      "id, slug, title, description, type, start_at, end_at, location, flyer_image_url, color_code, capacity, status",
+    )
+    .eq("slug", slug)
+    .single();
+});
+
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const params = await props.params;
+  const { data } = await getEvent(params.slug);
+
+  if (!data || data.status !== "published") {
+    return {};
+  }
+
+  const url = buildEventPageUrl(getSiteBaseUrl(), data.slug);
+  const description =
+    data.description?.trim() || `${data.title} — SESC Events Portal`;
+  const image =
+    data.flyer_image_url?.trim() ||
+    new URL("/opengraph-image.png", url).toString();
+
+  return {
+    title: data.title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "website",
+      siteName: "SESC Events Portal",
+      title: data.title,
+      description,
+      url,
+      images: [{ url: image, alt: data.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: data.title,
+      description,
+      images: [image],
+    },
+  };
+}
+
 export default async function EventDetailPage(props: PageProps) {
   const params = await props.params;
   const supabase = await createClient();
@@ -91,13 +143,7 @@ export default async function EventDetailPage(props: PageProps) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data, error } = await supabase
-    .from("events")
-    .select(
-      "id, slug, title, description, type, start_at, end_at, location, flyer_image_url, color_code, capacity, status",
-    )
-    .eq("slug", params.slug)
-    .single();
+  const { data, error } = await getEvent(params.slug);
 
   if (error || !data || data.status !== "published") {
     notFound();
@@ -155,6 +201,24 @@ export default async function EventDetailPage(props: PageProps) {
   // Add to Google Calendar (PR #76). The meeting link is only included for
   // registered students, the same people this page shows it to.
   const showMeetingUrl = event.type === "virtual" && Boolean(meetingUrl);
+
+  // Share links (PR #87).
+  const eventUrl = buildEventPageUrl(getSiteBaseUrl(), event.slug);
+  const encodedEventUrl = encodeURIComponent(eventUrl);
+  const shareLinks = [
+    {
+      label: "WhatsApp",
+      href: `https://wa.me/?text=${encodeURIComponent(`${event.title} ${eventUrl}`)}`,
+    },
+    {
+      label: "LinkedIn",
+      href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedEventUrl}`,
+    },
+    {
+      label: "Facebook",
+      href: `https://www.facebook.com/sharer/sharer.php?u=${encodedEventUrl}`,
+    },
+  ];
   const calendarUrl = buildGoogleCalendarUrl({
     title: event.title,
     description: event.description,
@@ -163,7 +227,7 @@ export default async function EventDetailPage(props: PageProps) {
     end_at: event.end_at,
     location: event.location,
     meeting_url: meetingUrl,
-    eventUrl: buildEventPageUrl(getSiteBaseUrl(), event.slug),
+    eventUrl,
     includeMeetingUrl: showMeetingUrl,
   });
   const calendarUnavailableMessage = calendarUrl
@@ -374,6 +438,21 @@ export default async function EventDetailPage(props: PageProps) {
               )}
             </>
           )}
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hair pt-4 text-sm">
+            <span className="text-mut">Share</span>
+            {shareLinks.map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Share on ${link.label}`}
+                className="lnk"
+              >
+                {link.label}
+              </a>
+            ))}
+          </div>
         </aside>
       </section>
       <SiteFooter />

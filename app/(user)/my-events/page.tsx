@@ -13,12 +13,38 @@ import {
 } from "@/lib/event-display";
 import { TicketList, type Ticket } from "./TicketList";
 
+function isEligibleForFeedback(params: {
+  registrationStatus: string;
+  attended: boolean;
+  eventStatus: string;
+  startAt: string;
+  endAt: string | null;
+  hasSubmittedFeedback: boolean;
+  now: Date;
+}): boolean {
+  if (
+    params.hasSubmittedFeedback ||
+    (params.registrationStatus !== "registered" &&
+      params.registrationStatus !== "confirmed") ||
+    params.attended !== true ||
+    !params.eventStatus ||
+    params.eventStatus === "draft"
+  ) {
+    return false;
+  }
+
+  const endTimeMs = new Date(params.endAt ?? params.startAt).getTime();
+  return Number.isFinite(endTimeMs) && endTimeMs <= params.now.getTime();
+}
+
 type Row = {
   id: string;
   created_at: string;
   event_id: string;
   user_id: string;
-  events: (EventSummary & { meeting_url: string | null }) | null;
+  status: string;
+  attended: boolean;
+  events: (EventSummary & { meeting_url: string | null; status: string }) | null;
 };
 
 function calendarUrl(event: EventSummary) {
@@ -65,10 +91,10 @@ export default async function MyEventsPage() {
   const { data, error } = (await supabase
     .from("event_registrations")
     .select(
-      "id, created_at, event_id, user_id, events ( id, slug, title, type, start_at, end_at, location, color_code, flyer_image_url, meeting_url )",
+      "id, created_at, event_id, user_id, status, attended, events ( id, slug, title, type, start_at, end_at, location, color_code, flyer_image_url, meeting_url, status )",
     )
     .eq("user_id", user.id)
-    .eq("status", "registered")
+    .in("status", ["registered", "confirmed"])
     .order("created_at", { ascending: false })) as {
     data: Row[] | null;
     error: unknown;
@@ -78,11 +104,43 @@ export default async function MyEventsPage() {
     console.error("Error loading my events", error);
   }
 
-  const rows = (data ?? []).filter((row) => row.events !== null);
+  const { data: feedbackRows, error: feedbackError } = await supabase
+    .from("feedback")
+    .select("event_id, rating")
+    .eq("user_id", user.id);
+
+  if (feedbackError) {
+    console.error("Error loading submitted feedback", feedbackError);
+  }
+
+  const feedbackRatingByEventId = new Map<string, number>();
+  for (const feedback of feedbackRows ?? []) {
+    if (
+      typeof feedback.event_id === "string" &&
+      typeof feedback.rating === "number"
+    ) {
+      feedbackRatingByEventId.set(feedback.event_id, feedback.rating);
+    }
+  }
+
+  const now = new Date();
+  const rows = data?.filter((row) => row.events !== null) ?? [];
 
   const tickets: Ticket[] = await Promise.all(
     rows.map(async (row) => {
       const event = row.events!;
+      const submittedRating = feedbackRatingByEventId.get(event.id) ?? null;
+      const hasSubmittedFeedback = submittedRating !== null;
+      const eligibleForFeedback = isEligibleForFeedback({
+        registrationStatus: row.status,
+        attended: row.attended,
+        eventStatus: event.status,
+        startAt: event.start_at,
+        endAt: event.end_at,
+        hasSubmittedFeedback,
+        now,
+      });
+
       return {
         id: row.id,
         code: getTicketCode(row.id),
@@ -98,6 +156,9 @@ export default async function MyEventsPage() {
         time: timeRange(event.start_at, event.end_at),
         place: placeOf(event),
         event,
+        submittedRating,
+        hasSubmittedFeedback,
+        showFeedbackAction: eligibleForFeedback || hasSubmittedFeedback,
       };
     }),
   );
