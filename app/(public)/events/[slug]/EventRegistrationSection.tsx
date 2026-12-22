@@ -41,29 +41,7 @@ export function EventRegistrationSection({
   const [phoneNumber, setPhoneNumber] = useState("");
 
   // =======================================================================
-  // 1. STATE: User is NOT logged in
-  // =======================================================================
-  if (!isLoggedIn) {
-    return (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">
-          You need an account to register for this event.
-        </p>
-        <Button
-          onClick={() =>
-            router.push(
-              `/auth/login?redirect=/events/${encodeURIComponent(slug)}`,
-            )
-          }
-        >
-          Login to register
-        </Button>
-      </div>
-    );
-  }
-
-  // =======================================================================
-  // 2. STATE: User is ALREADY registered
+  // 1. STATE: User is ALREADY registered
   // =======================================================================
   if (registered) {
     return (
@@ -105,7 +83,36 @@ export function EventRegistrationSection({
   }
 
   // =======================================================================
-  // 3. LOGIC: Registration Handlers
+  // 2. STATE: Event is FULL
+  // =======================================================================
+  if (isFull) {
+    return <Button type="button" disabled className="w-full sm:w-auto">Full</Button>;
+  }
+
+  // =======================================================================
+  // 3. STATE: User is NOT logged in
+  // =======================================================================
+  if (!isLoggedIn) {
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-sm text-muted-foreground">
+          You need an account to register for this event.
+        </p>
+        <Button
+          onClick={() =>
+            router.push(
+              `/auth/login?redirect=/events/${encodeURIComponent(slug)}`,
+            )
+          }
+        >
+          Login to register
+        </Button>
+      </div>
+    );
+  }
+
+  // =======================================================================
+  // 4. LOGIC: Registration Handlers
   // =======================================================================
   const handleRegisterClick = () => {
     if (eventType === "industry_visit" && !hasSecurityData) {
@@ -171,12 +178,8 @@ export function EventRegistrationSection({
   };
 
   // =======================================================================
-  // 4. STATE: Default Render (Register Button + Security Modal)
+  // 5. STATE: Default Render (Register Button + Security Modal)
   // =======================================================================
-  if (isFull) {
-    return <Button type="button" disabled className="w-full sm:w-auto">Full</Button>;
-  }
-
   return (
     <div className="flex flex-col gap-4">
       {/* The Main Registration Button */}
