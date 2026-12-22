@@ -3,7 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { createClient } from "@/lib/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
+import Link from "next/link";
+import { Download, ScanLine, Search } from "lucide-react";
+
+import { BackLink } from "@/components/back-link";
+import { timeOf } from "@/lib/event-display";
 import { AttendanceToggle } from "./AttendanceToggle";
 
 type LiveRegistrantRow = {
@@ -26,15 +30,37 @@ type Props = {
   initialRows: LiveRegistrantRow[];
 };
 
+/** For the CSV export: plain ASCII that spreadsheets read as a date. */
 function formatTimestamp(iso: string) {
   const d = new Date(iso);
   return new Intl.DateTimeFormat("en", {
+    timeZone: "Asia/Colombo",
     month: "short",
     day: "numeric",
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
   }).format(d);
+}
+
+const dayFmt = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Colombo",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/** On screen: "18 Dec 2026 · 2:00 pm" (no commas, which sit wide in tabular figures). */
+function displayTimestamp(iso: string) {
+  return `${dayFmt.format(new Date(iso))} · ${timeOf(iso)}`;
+}
+
+function StatusTag({ status }: { status: string }) {
+  return (
+    <span className={status === "registered" ? "tag text-ink" : "tag"}>
+      <span className="capitalize">{status}</span>
+    </span>
+  );
 }
 
 export function LiveTable({
@@ -45,6 +71,7 @@ export function LiveTable({
   initialRows,
 }: Props) {
   const [rows, setRows] = useState<LiveRegistrantRow[]>(initialRows);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     setRows(initialRows);
@@ -157,139 +184,178 @@ export function LiveTable({
     URL.revokeObjectURL(url);
   };
 
+  const isVisit = eventType === "industry_visit";
+  const needle = query.trim().toLowerCase();
+  const visibleRows = needle
+    ? rows.filter((row) =>
+        [row.full_name, row.email, row.nic_number, row.phone_number].some(
+          (value) => value?.toLowerCase().includes(needle),
+        ),
+      )
+    : rows;
+  const pct = registrantCount ? Math.round((attendedCount / registrantCount) * 100) : 0;
+  const attendedLabel = isVisit ? "Boarded" : "Checked in";
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight">
-            Registrants · {eventTitle}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {formatTimestamp(eventStartAt)}
-          </p>
-        </div>
-
-        <div className="flex flex-col sm:items-end gap-3 w-full sm:w-auto">
-          {/* 🔥 NEW EXPORT BUTTON */}
-          <button
-            onClick={handleExportCSV}
-            disabled={rows.length === 0}
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90 disabled:opacity-50 transition-colors"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="mr-2"
+    <>
+      <div>
+        <BackLink href="/admin/events" label="All events" />
+        <p className="eyebrow mt-6">
+          Registrants · <span className="tabular">{displayTimestamp(eventStartAt)}</span>
+        </p>
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+          <h1 className="t-xl balance max-w-[20em]">{eventTitle}</h1>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              disabled={rows.length === 0}
+              className="btn-line"
             >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" x2="12" y1="15" y2="3" />
-            </svg>
-            Export Manifest (CSV)
-          </button>
-
-          <div className="flex w-full gap-2 sm:w-auto">
-            <Card className="w-full sm:w-fit sm:min-w-[150px]">
-              <CardContent className="p-3">
-                <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                  Registrant Count
-                </p>
-                <p className="mt-1 text-2xl font-bold leading-none">
-                  {registrantCount}
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="w-full sm:w-fit sm:min-w-[150px]">
-              <CardContent className="p-3">
-                <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                  Attended Count
-                </p>
-                <p className="mt-1 text-2xl font-bold leading-none">
-                  {attendedCount}
-                </p>
-              </CardContent>
-            </Card>
+              <Download className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              Export CSV
+            </button>
+            {eventType === "onsite" && (
+              <Link href={`/admin/events/${eventId}/scan`} className="btn-fill">
+                <ScanLine className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                Open scanner
+              </Link>
+            )}
           </div>
         </div>
       </div>
 
-      {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No registrations yet for this event.
+      <div className="flex flex-col gap-4">
+        <div className="grid max-w-[620px] grid-cols-3 gap-3">
+          <div className="sbox">
+            <p className="sbox-h">Registered</p>
+            <p className="sbox-n tabular">{registrantCount}</p>
+            <p className="sbox-s">sign-ups</p>
+          </div>
+          <div className="sbox">
+            <p className="sbox-h">{attendedLabel}</p>
+            <p className="sbox-n tabular">{attendedCount}</p>
+            <p className="sbox-s tabular">of {registrantCount}</p>
+          </div>
+          <div className="sbox">
+            <p className="sbox-h">Turnout</p>
+            <p className="sbox-n tabular">{pct}%</p>
+            <p className="sbox-s">so far</p>
+          </div>
+        </div>
+        <span className="meter max-w-[620px]" aria-hidden="true">
+          <i className="bg-ok" style={{ width: `${pct}%` }} />
+        </span>
+        <p className="flex items-center gap-2.5 text-xs text-mut">
+          <span className="live-dot" aria-hidden="true" />
+          Updates live as people check in
         </p>
+      </div>
+
+      {rows.length === 0 ? (
+        <div className="border-t border-hair pt-10">
+          <p className="t-l">No registrations yet</p>
+          <p className="mt-3 text-sm text-mut">
+            New sign-ups appear here in real time.
+          </p>
+        </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-card">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/60">
-              <tr className="text-left">
-                <th className="px-4 py-2 font-medium">Name</th>
-                <th className="px-4 py-2 font-medium">Email</th>
-                {eventType === "industry_visit" && (
-                  <>
-                    <th className="px-4 py-2 font-medium text-orange-700 dark:text-orange-400">
-                      NIC Number
-                    </th>
-                    <th className="px-4 py-2 font-medium text-orange-700 dark:text-orange-400">
-                      Phone
-                    </th>
-                  </>
-                )}
-                <th className="px-4 py-2 font-medium">Registered at</th>
-                <th className="px-4 py-2 font-medium">Status</th>
-                <th className="px-4 py-2 font-medium">
-                  {eventType === "industry_visit" ? "Boarded Bus" : "Attended"}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} className="border-t">
-                  <td className="px-4 py-2 align-top">
-                    {row.full_name ?? "—"}
-                  </td>
-                  <td className="px-4 py-2 align-top">
-                    <span className="text-xs text-muted-foreground">
-                      {row.email ?? "—"}
-                    </span>
-                  </td>
-                  {eventType === "industry_visit" && (
-                    <>
-                      <td className="px-4 py-2 align-top font-mono text-xs">
-                        {row.nic_number ?? "Not Provided"}
-                      </td>
-                      <td className="px-4 py-2 align-top font-mono text-xs">
-                        {row.phone_number ?? "—"}
-                      </td>
-                    </>
-                  )}
-                  <td className="px-4 py-2 align-top">
-                    <span className="text-xs text-muted-foreground">
-                      {formatTimestamp(row.created_at)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2 align-top text-xs capitalize">
-                    {row.status}
-                  </td>
-                  <td className="px-4 py-2 align-top text-xs">
-                    <AttendanceToggle
-                      registrationId={row.id}
-                      initialAttended={row.attended}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <label className="relative block w-full sm:max-w-[380px]">
+              <span className="sr-only">Search registrants</span>
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={isVisit ? "Search name, email, NIC or phone" : "Search name or email"}
+                className="inp h-[40px] pl-10 md:text-sm"
+              />
+            </label>
+            <p className="tabular text-xs text-mut" aria-live="polite">
+              {needle ? `${visibleRows.length} of ${rows.length}` : `${rows.length} people`}
+            </p>
+          </div>
+
+          {visibleRows.length === 0 ? (
+            <p className="border-t border-hair pt-8 text-sm text-mut">
+              No one matches &ldquo;{query.trim()}&rdquo;.
+            </p>
+          ) : (
+            <>
+              {/* Phones: one line per person, check-in button within thumb reach */}
+              <ul className="border-t border-hair md:hidden">
+                {visibleRows.map((row) => (
+                  <li key={row.id} className="flex items-center gap-4 border-b border-hair py-4">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="truncate font-normal">{row.full_name ?? "—"}</span>
+                      <span className="truncate text-sm text-mut">{row.email ?? "—"}</span>
+                      {isVisit && (
+                        <span className="tabular truncate text-xs text-mut">
+                          NIC {row.nic_number ?? "not provided"} · {row.phone_number ?? "no phone"}
+                        </span>
+                      )}
+                      <span className="tabular text-xs text-faint">
+                        <span className="capitalize">{row.status}</span> · {displayTimestamp(row.created_at)}
+                      </span>
+                    </div>
+                    <AttendanceToggle registrationId={row.id} initialAttended={row.attended} />
+                  </li>
+                ))}
+              </ul>
+
+              {/* Tablets and desktops: full table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="adm-table min-w-[760px]">
+                  <thead>
+                    <tr>
+                      <th scope="col">Name</th>
+                      <th scope="col">Email</th>
+                      {isVisit && (
+                        <>
+                          <th scope="col">NIC</th>
+                          <th scope="col">Phone</th>
+                        </>
+                      )}
+                      <th scope="col">Registered</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">{isVisit ? "Boarded bus" : "Attended"}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleRows.map((row) => (
+                      <tr key={row.id}>
+                        <td className="font-normal">{row.full_name ?? "—"}</td>
+                        <td className="text-mut">{row.email ?? "—"}</td>
+                        {isVisit && (
+                          <>
+                            <td className="tabular">{row.nic_number ?? "Not provided"}</td>
+                            <td className="tabular">{row.phone_number ?? "—"}</td>
+                          </>
+                        )}
+                        <td className="tabular whitespace-nowrap text-mut">
+                          {displayTimestamp(row.created_at)}
+                        </td>
+                        <td>
+                          <StatusTag status={row.status} />
+                        </td>
+                        <td>
+                          <AttendanceToggle registrationId={row.id} initialAttended={row.attended} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </div>
       )}
-    </div>
+    </>
   );
 }

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SESC Admin — Event form</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff}
+a{color:inherit;text-decoration:none}
+.n{font-variant-numeric:tabular-nums}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.96)}}@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes grow{from{transform:scaleX(0)}}@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,102,0,.55)}100%{box-shadow:0 0 0 9px rgba(255,102,0,0)}}
+@keyframes shimmer{from{background-position:-500px 0}to{background-position:500px 0}}@keyframes sweep{0%,100%{top:14px}50%{top:226px}}@keyframes draw{from{stroke-dashoffset:32}}
+.a{animation:up .55s cubic-bezier(.2,.7,.2,1) both}.fade{animation:fade .25s ease both}.pop{animation:pop .32s cubic-bezier(.2,.8,.2,1) both}.sheet{animation:sheet .42s cubic-bezier(.2,.8,.2,1) both}
+.bar{transform-origin:left;animation:grow 1s cubic-bezier(.2,.7,.2,1) .25s both}.live{animation:pulse 1.6s ease-out infinite}
+.card{transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s}.card:hover{transform:translateY(-3px);box-shadow:0 16px 32px -18px rgba(17,19,34,.28)}
+.cv{transition:transform .5s cubic-bezier(.2,.7,.2,1)}.card:hover .cv{transform:scale(1.04)}
+.btn{transition:transform .12s,filter .2s,background-color .2s}.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}
+.chip{transition:background-color .2s,color .2s,border-color .2s}.row{transition:background-color .15s}@media (max-width:640px){.dnav{display:none!important}.mob{flex-basis:100%!important;border-left:0!important}}.hs{overflow-x:auto;scrollbar-width:none}.hs::-webkit-scrollbar{display:none}.row:hover{background:#F8F8FA}
+.sk{background:linear-gradient(90deg,#ECEDF1 0,#F6F7F9 50%,#ECEDF1 100%);background-size:1000px 100%;animation:shimmer 1.4s linear infinite}
+.sweep{animation:sweep 2.4s ease-in-out infinite}.check path{stroke-dasharray:32;animation:draw .5s .2s both}
+input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,select:focus,textarea:focus{outline:none;border-color:#253171;box-shadow:0 0 0 4px #E3E6F4}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height:100%;display:flex;flex-wrap:wrap;background:#F6F7F9;font-family:Inter,system-ui,sans-serif;color:#111322;letter-spacing:-.011em">
+<aside style="flex:1 1 220px;max-width:240px;border-right:1px solid #ECEDF1;padding:20px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:28px;background:#fff">
+<a href="AdminEvents.dc.html" style="display:flex;align-items:center;gap:10px;padding:0 8px"><span style="width:32px;height:32px;border-radius:8px;background:#253171;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;letter-spacing:0;flex:none">SE</span><span style="font-size:16px;font-weight:700">SESC Admin</span></a>
+<nav style="display:flex;flex-direction:column;gap:2px"><a href="AdminEvents.dc.html" style="height:40px;padding:0 12px;border-radius:8px;display:flex;align-items:center;font-size:15px;font-weight:600;background:#F3F4F7;color:#111322">Events</a><a href="AdminRegistrants.dc.html" style="height:40px;padding:0 12px;border-radius:8px;display:flex;align-items:center;font-size:15px;font-weight:500;background:transparent;color:#5A5F73">Registrants</a><a href="Scanner.dc.html" style="height:40px;padding:0 12px;border-radius:8px;display:flex;align-items:center;font-size:15px;font-weight:500;background:transparent;color:#5A5F73">Door scanner</a><a href="AuditLogs.dc.html" style="height:40px;padding:0 12px;border-radius:8px;display:flex;align-items:center;font-size:15px;font-weight:500;background:transparent;color:#5A5F73">Audit logs</a></nav>
+<a href="Main.dc.html" style="margin-top:auto;padding:0 12px;font-size:14px;color:#5A5F73">← Portal</a>
+</aside>
+<main style="flex:999 1 640px;min-width:0;padding:36px 40px 56px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px"><a href="AdminEvents.dc.html" style="font-size:14px;font-weight:600;color:#5A5F73">← Events</a><h1 style="margin:0;font-size:36px;font-weight:800;letter-spacing:-.04em">New event</h1></div>
+<div style="display:flex;gap:8px"><button type="button" style="height:44px;padding:0 20px;border-radius:999px;border:1px solid #DADCE3;background:#fff;font:inherit;font-size:15px;font-weight:600">Save draft</button><button type="button" style="height:44px;padding:0 22px;border-radius:999px;border:0;background:#253171;color:#fff;font:inherit;font-size:15px;font-weight:700">Publish</button></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+<form style="flex:999 1 520px;min-width:0;background:#fff;border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:22px">
+<label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:600">Title</span><input value="Git &amp; GitHub for Teams" style="height:50px;padding:0 14px;border:1px solid #DADCE3;border-radius:12px;font:inherit;font-size:16px"></label>
+<label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:600">Description</span><textarea rows="4" style="padding:12px 14px;border:1px solid #DADCE3;border-radius:12px;font:inherit;font-size:15px;line-height:1.6;resize:vertical">Hands-on session on branching, pull requests and code review.</textarea></label>
+<fieldset style="border:0;margin:0;padding:0"><legend style="font-size:14px;font-weight:600;padding:0;margin-bottom:8px">Type</legend>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<label style="height:48px;border-radius:12px;border:2px solid #253171;background:#E9EBF6;color:#253171;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;cursor:pointer"><input type="radio" name="t" checked style="position:absolute;opacity:0">Onsite</label>
+<label style="height:48px;border-radius:12px;border:1px solid #DADCE3;display:flex;align-items:center;justify-content:center;font-weight:600;cursor:pointer"><input type="radio" name="t" style="position:absolute;opacity:0">Online</label>
+<label style="height:48px;border-radius:12px;border:1px solid #DADCE3;display:flex;align-items:center;justify-content:center;font-weight:600;cursor:pointer"><input type="radio" name="t" style="position:absolute;opacity:0">Industry visit</label>
+</div></fieldset>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+<label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:600">Starts</span><input class="n" value="10 Dec 2026, 6.30 pm" style="height:50px;padding:0 14px;border:1px solid #DADCE3;border-radius:12px;font:inherit;font-size:15px"></label>
+<label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:600">Ends</span><input class="n" value="10 Dec 2026, 8.30 pm" style="height:50px;padding:0 14px;border:1px solid #DADCE3;border-radius:12px;font:inherit;font-size:15px"></label>
+<label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:600">Venue</span><input value="G-1302" style="height:50px;padding:0 14px;border:1px solid #DADCE3;border-radius:12px;font:inherit;font-size:15px"></label>
+<label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:600">Capacity</span><input class="n" value="60" style="height:50px;padding:0 14px;border:1px solid #DADCE3;border-radius:12px;font:inherit;font-size:15px"></label>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:600">Flyer</span><div style="height:120px;border:1.5px dashed #DADCE3;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:15px;color:#5A5F73">Drop image or <span style="color:#253171;font-weight:600;margin-left:4px">browse</span></div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:600">Cover colour</span><div style="display:flex;gap:10px"><button type="button" aria-label="Indigo" style="width:36px;height:36px;border-radius:50%;border:0;background:#253171;box-shadow:0 0 0 2px #fff,0 0 0 4px #253171;cursor:pointer"></button><button type="button" aria-label="Sky" style="width:36px;height:36px;border-radius:50%;border:1px solid #DADCE3;background:#DCEBFB;cursor:pointer"></button><button type="button" aria-label="Sand" style="width:36px;height:36px;border-radius:50%;border:1px solid #DADCE3;background:#F6E7CF;cursor:pointer"></button><button type="button" aria-label="Mint" style="width:36px;height:36px;border-radius:50%;border:1px solid #DADCE3;background:#DDF1E6;cursor:pointer"></button><button type="button" aria-label="Blush" style="width:36px;height:36px;border-radius:50%;border:1px solid #DADCE3;background:#F8E1E7;cursor:pointer"></button><button type="button" aria-label="Charcoal" style="width:36px;height:36px;border-radius:50%;border:1px solid #DADCE3;background:#1E2130;cursor:pointer"></button></div></div>
+<div style="border-top:1px solid #ECEDF1;padding-top:18px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:14px;color:#5A5F73">Edit mode only</span><button type="button" style="height:40px;padding:0 16px;border-radius:999px;border:0;background:#FDECEC;color:#B42318;font:inherit;font-size:14px;font-weight:700">Delete event</button></div>
+</form>
+<aside style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<span style="font-size:13px;font-weight:600;color:#5A5F73">Preview</span>
+<div style="background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:14px">
+<div style="aspect-ratio:4/3;border-radius:14px;background:#253171;color:#fff;padding:14px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between"><span class="n" style="align-self:flex-start;background:#fff;color:#111322;border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;line-height:1.05"><b style="font-size:19px;font-weight:800">10</b><span style="font-size:11px;font-weight:600;color:#5A5F73">DEC</span></span><span style="font-size:22px;line-height:1.1;font-weight:800;letter-spacing:-.03em">Git &amp; GitHub<br>for Teams</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:17px;font-weight:700">Git &amp; GitHub for Teams</span><span class="n" style="font-size:14px;color:#5A5F73">Thu · 6.30 pm · G-1302</span></div>
+</div>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

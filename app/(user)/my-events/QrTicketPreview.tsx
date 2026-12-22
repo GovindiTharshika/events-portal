@@ -1,73 +1,79 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 
 type Props = {
   qrDataUrl: string;
   title: string;
+  ticketCode: string;
+  when: string;
 };
 
-export function QrTicketPreview({ qrDataUrl, title }: Props) {
+/** A big QR on its own, easier for the door scanner to read. */
+export function QrTicketPreview({ qrDataUrl, title, ticketCode, when }: Props) {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   return (
     <>
       <button
         type="button"
-        className="rounded-md border bg-background p-2 w-fit"
-        onClick={(event) => {
-          // Prevent parent link navigation when opening QR modal.
-          event.preventDefault();
-          event.stopPropagation();
-          setOpen(true);
-        }}
-        aria-label={`Open larger QR ticket for ${title}`}
+        className="transition-colors hover:text-ink"
+        onClick={() => setOpen(true)}
       >
-        <Image
-          src={qrDataUrl}
-          alt={`QR ticket for ${title}`}
-          className="h-28 w-28"
-          width={112}
-          height={112}
-        />
+        Full-screen QR
       </button>
 
       {open && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[1px] flex items-center justify-center p-4"
+          aria-label={`QR ticket for ${title}`}
+          className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-[rgb(10_12_30/0.5)] p-4"
           onClick={() => setOpen(false)}
         >
           <div
-            className="w-full max-w-sm rounded-xl border bg-background p-4"
+            className="flex w-full max-w-[380px] animate-pop flex-col items-center gap-4 rounded-2xl border border-edge bg-panel p-7 text-ink"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <h3 className="text-sm font-semibold line-clamp-1">{title}</h3>
+            <div className="flex w-full items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-col gap-1">
+                <p className="t-l line-clamp-2">{title}</p>
+                <span className="tabular text-sm text-mut">{when}</span>
+              </div>
               <button
                 type="button"
-                className="text-xs text-muted-foreground hover:text-foreground"
+                aria-label="Close"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hair2 transition-colors hover:border-edge"
                 onClick={() => setOpen(false)}
               >
-                Close
+                <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            <div className="rounded-lg border bg-white p-3 w-fit mx-auto">
+            <div className="rounded-xl bg-white p-3">
               <Image
                 src={qrDataUrl}
-                alt={`Large QR ticket for ${title}`}
-                width={320}
-                height={320}
-                className="h-72 w-72"
+                alt={`QR ticket for ${title}`}
+                width={260}
+                height={260}
+                unoptimized
+                className="h-[240px] w-[240px]"
               />
             </div>
 
-            <p className="mt-3 text-xs text-muted-foreground text-center">
-              Show this enlarged QR code at check-in for faster scanning.
-            </p>
+            <p className="tabular text-base font-normal tracking-[0.12em]">{ticketCode}</p>
+            <span className="text-xs text-mut">
+              Show this at the door · turn your brightness up
+            </span>
           </div>
         </div>
       )}

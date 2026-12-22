@@ -1,10 +1,14 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+
 import { createClient } from "@/lib/supabase/server";
+import { placeOf, timeOf } from "@/lib/event-display";
 
 type VolunteerEventRow = {
   id: string;
   title: string;
   start_at: string;
+  location: string | null;
 };
 
 function getTodayBounds() {
@@ -28,7 +32,7 @@ export default async function VolunteerDashboard() {
   // Fetch only Published, Onsite events (no point showing virtual events to scanners)
   const { data: events, error } = await supabase
     .from("events")
-    .select("id, title, start_at")
+    .select("id, title, start_at, location")
     .eq("status", "published")
     .eq("type", "onsite")
     .gte("start_at", startIso)
@@ -42,47 +46,62 @@ export default async function VolunteerDashboard() {
   const rows = (events ?? []) as VolunteerEventRow[];
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-gray-900">
-          Select Event to Scan
-        </h2>
-        <p className="text-sm text-gray-500 mt-1">
-          Choose the event you are assigned to. Ensure your camera permissions
-          are enabled.
+        <p className="eyebrow">Door check-in</p>
+        <h1 className="t-xl">Today&apos;s events</h1>
+        <p className="mt-4 max-w-[48ch] text-sm text-mut">
+          Pick the event you&apos;re checking people into. Allow the camera
+          when your phone asks.
         </p>
       </div>
 
-      <div className="grid gap-4">
-        {rows.map((event) => (
-          <div
-            key={event.id}
-            className="bg-white p-6 rounded-xl border shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
-          >
-            <div>
-              <h3 className="font-semibold text-lg text-gray-900">
-                {event.title}
-              </h3>
-              <p className="text-sm text-gray-500">
-                {new Date(event.start_at).toLocaleDateString()}
-              </p>
-            </div>
-
-            <Link
-              href={`/volunteer/events/${event.id}/scan`}
-              className="w-full sm:w-auto bg-orange-600 text-white px-6 py-3 rounded-lg font-medium text-center hover:bg-orange-700 transition"
-            >
-              Open Scanner
-            </Link>
-          </div>
-        ))}
-
-        {rows.length === 0 && (
-          <div className="text-center p-8 bg-white rounded-xl border text-gray-500">
-            No onsite events are scheduled for today.
-          </div>
-        )}
-      </div>
-    </div>
+      {rows.length === 0 ? (
+        <div className="border-t border-hair pt-10">
+          <p className="t-l">No on-campus events today</p>
+          <p className="mt-3 text-sm text-mut">
+            Events show up here on the day they run.
+          </p>
+        </div>
+      ) : (
+        <ul className="enter border-t border-hair">
+          {rows.map((event, i) => {
+            const [clock, meridiem] = timeOf(event.start_at).split(" ");
+            return (
+              <li key={event.id}>
+                <Link
+                  href={`/volunteer/events/${event.id}/scan`}
+                  className="group relative isolate flex items-center gap-5 border-b border-hair py-5 before:absolute before:inset-y-0 before:-inset-x-4 before:-z-10 before:rounded-[10px] before:bg-soft before:opacity-0 before:transition-opacity hover:before:opacity-100"
+                >
+                  <span className="stamp tabular" aria-hidden="true">
+                    <span className="stamp-h">Today</span>
+                    <span className="stamp-n text-[17px]">{clock}</span>
+                    <span className="stamp-s">{meridiem}</span>
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    {i === 0 && (
+                      <span className="flex items-center gap-2 text-xs text-mut">
+                        <span className="live-dot" aria-hidden="true" />
+                        Next up
+                      </span>
+                    )}
+                    <span className="text-[17px] leading-tight tracking-[-0.01em] md:text-lg">
+                      {event.title}
+                    </span>
+                    <span className="truncate text-sm text-mut">
+                      Starts {timeOf(event.start_at)} · {placeOf({ type: "onsite", location: event.location })}
+                    </span>
+                  </span>
+                  <span className="btn-line h-9 shrink-0 px-3.5 text-[13px] group-hover:bg-ink group-hover:text-canvas">
+                    Scan
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
   );
 }

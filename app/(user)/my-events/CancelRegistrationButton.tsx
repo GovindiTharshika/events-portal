@@ -3,7 +3,6 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
 import { cancelRegistration } from "@/app/(public)/events/[slug]/actions";
 
 type Props = {
@@ -46,21 +45,20 @@ export function CancelRegistrationButton({
   };
 
   return (
-    <div className="flex flex-col items-start gap-2 border-t px-4 py-3">
-      <Button
+    <>
+      <button
         type="button"
-        variant="outline"
-        size="sm"
+        className="transition-colors hover:text-full"
         onClick={() => {
           setError(null);
           setShowConfirmation(true);
         }}
         disabled={isPending}
       >
-        Cancel registration
-      </Button>
+        {isPending ? "Cancelling…" : "Cancel registration"}
+      </button>
       {error && (
-        <p className="text-xs text-red-500" role="alert">
+        <p className="w-full text-xs text-full" role="alert">
           {error}
         </p>
       )}
@@ -70,54 +68,49 @@ export function CancelRegistrationButton({
           aria-modal="true"
           aria-labelledby="cancel-registration-title"
           aria-describedby="cancel-registration-description"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-[rgb(10_12_30/0.5)] p-4"
           onClick={() => {
             if (!isPending) setShowConfirmation(false);
           }}
         >
           <div
-            className="relative w-full max-w-md rounded-xl border bg-background p-6 shadow-xl"
+            className="relative w-full max-w-md animate-pop rounded-2xl border border-edge bg-panel p-6 text-ink"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-5">
-              <h2
-                id="cancel-registration-title"
-                className="text-xl font-bold"
-              >
+              <h2 id="cancel-registration-title" className="t-l">
                 Cancel registration?
               </h2>
               <p
                 id="cancel-registration-description"
-                className="mt-2 text-sm text-muted-foreground"
+                className="mt-3 text-sm text-mut"
               >
                 Are you sure you want to cancel your registration for{" "}
-                <span className="font-medium text-foreground">
-                  {eventTitle}
-                </span>
-                ? Your seat will be released for another student.
+                <span className="text-ink">{eventTitle}</span>? Your seat will
+                be released for another student.
               </p>
             </div>
-            <div className="flex justify-end gap-3">
-              <Button
+            <div className="flex flex-wrap justify-end gap-3">
+              <button
                 type="button"
-                variant="ghost"
+                className="btn-line"
                 onClick={() => setShowConfirmation(false)}
                 disabled={isPending}
               >
                 Keep registration
-              </Button>
-              <Button
+              </button>
+              <button
                 type="button"
-                variant="destructive"
+                className="btn-fill border-full bg-full text-canvas hover:bg-full/90"
                 onClick={handleConfirmCancellation}
                 disabled={isPending}
               >
-                {isPending ? "Cancelling..." : "Confirm cancellation"}
-              </Button>
+                {isPending ? "Cancelling…" : "Cancel registration"}
+              </button>
             </div>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

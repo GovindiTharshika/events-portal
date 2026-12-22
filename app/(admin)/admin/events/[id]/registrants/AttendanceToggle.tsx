@@ -3,8 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Check } from "lucide-react";
 import { toggleAttendanceOnServer } from "./actions";
 
 type Props = {
@@ -35,24 +34,21 @@ export function AttendanceToggle({ registrationId, initialAttended }: Props) {
 
   if (attended) {
     return (
-      <Badge
-        variant="secondary"
-        className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-900/20 dark:text-emerald-300"
-      >
-        Checked In
-      </Badge>
+      <span className="tag animate-pop text-ok">
+        <Check className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+        Checked in
+      </span>
     );
   }
 
   return (
-    <Button
+    <button
       type="button"
-      size="sm"
-      variant="default"
       disabled={isPending}
       onClick={onClick}
+      className="btn-line h-8 shrink-0 px-3 text-[13px]"
     >
-      {isPending ? "Updating..." : "Mark attended"}
-    </Button>
+      {isPending ? "Saving…" : "Mark attended"}
+    </button>
   );
 }

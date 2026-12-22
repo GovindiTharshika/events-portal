@@ -1,0 +1,43 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>preview</title></head>
+<body style="margin:0"><div id="root"></div>
+<script>
+class DCLogic { constructor(p){ this.props = p || {}; this.state = {}; } setState(o){ Object.assign(this.state, typeof o === 'function' ? o(this.state) : o); draw(); } forceUpdate(){ draw(); } }
+let comp, tpl;
+const look = (path, scope) => { path = path.trim(); if (path === 'true') return true; if (path === 'false') return false; if (/^-?\d+(\.\d+)?$/.test(path)) return +path;
+  return path.split('.').reduce((o, k) => o == null ? undefined : o[k], scope); };
+const interp = (str, scope) => { const m = str.match(/^\{\{([^}]+)\}\}$/); if (m) return look(m[1], scope); return str.replace(/\{\{([^}]+)\}\}/g, (_, p) => { const v = look(p, scope); return v == null ? '' : v; }); };
+function render(node, scope, out) {
+  if (node.nodeType === 3) { out.appendChild(document.createTextNode(interp(node.textContent, scope))); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.tagName.toLowerCase();
+  if (tag === 'helmet') return;
+  if (tag === 'sc-for') { const list = interp(node.getAttribute('list'), scope) || []; const as = node.getAttribute('as');
+    list.forEach((item, i) => { const s = Object.assign(Object.create(scope), { [as]: item, $index: i }); node.childNodes.forEach(c => render(c, s, out)); }); return; }
+  if (tag === 'sc-if') { if (interp(node.getAttribute('value'), scope)) node.childNodes.forEach(c => render(c, scope, out)); return; }
+  const el = (node.namespaceURI === "http://www.w3.org/2000/svg" ? document.createElementNS(node.namespaceURI, node.localName) : document.createElement(node.localName));
+  for (const a of node.attributes) {
+    if (a.name.startsWith('hint-')) continue;
+    if (/^on/i.test(a.name)) { const fn = interp(a.value, scope); const ev = a.name.toLowerCase() === 'onchange' ? 'input' : a.name.slice(2).toLowerCase(); if (typeof fn === 'function') el.addEventListener(ev, fn); continue; }
+    const v = interp(a.value, scope); el.setAttribute(a.name, v == null ? '' : v);
+    if (a.name === 'value' && 'value' in el) el.value = v ?? '';
+  }
+  node.childNodes.forEach(c => render(c, scope, el));
+  out.appendChild(el);
+}
+function draw() { const root = document.getElementById('root'); const vals = comp.renderVals(); root.innerHTML = ''; tpl.childNodes.forEach(c => render(c, vals, root)); }
+(async () => {
+  const f = new URLSearchParams(location.search).get('f');
+  const html = await (await fetch(f)).text();
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const xdc = doc.querySelector('x-dc'); const helmet = xdc.querySelector('helmet');
+  if (helmet) helmet.childNodes.forEach(n => { if (n.nodeType === 1) document.head.appendChild(n.cloneNode(true)); });
+  document.title = doc.title;
+  const sc = doc.querySelector('script[data-dc-script]');
+  const props = {}; try { const dp = JSON.parse(sc.getAttribute('data-props') || '{}'); for (const k in dp) if (k[0] !== '$' && dp[k] && 'default' in dp[k]) props[k] = dp[k].default; } catch (e) {}
+  const q = new URLSearchParams(location.search); for (const [k, v] of q) if (k !== 'f' && k !== 'w') props[k] = v;
+  const Component = new Function('DCLogic', sc.textContent + '\nreturn Component;')(DCLogic);
+  comp = new Component(props); tpl = xdc; const W = q.get('w'); if (W) { const r = document.getElementById('root'); r.style.width = W + 'px'; r.style.overflow = 'hidden'; } draw();
+})();
+</script>
+</body></html>

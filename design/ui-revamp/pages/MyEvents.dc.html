@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SESC Events — My tickets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff}
+a{color:inherit;text-decoration:none}
+.n{font-variant-numeric:tabular-nums}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.96)}}@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes grow{from{transform:scaleX(0)}}@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,102,0,.55)}100%{box-shadow:0 0 0 9px rgba(255,102,0,0)}}
+@keyframes shimmer{from{background-position:-500px 0}to{background-position:500px 0}}@keyframes sweep{0%,100%{top:14px}50%{top:226px}}@keyframes draw{from{stroke-dashoffset:32}}
+.a{animation:up .55s cubic-bezier(.2,.7,.2,1) both}.fade{animation:fade .25s ease both}.pop{animation:pop .32s cubic-bezier(.2,.8,.2,1) both}.sheet{animation:sheet .42s cubic-bezier(.2,.8,.2,1) both}
+.bar{transform-origin:left;animation:grow 1s cubic-bezier(.2,.7,.2,1) .25s both}.live{animation:pulse 1.6s ease-out infinite}
+.card{transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s}.card:hover{transform:translateY(-3px);box-shadow:0 16px 32px -18px rgba(17,19,34,.28)}
+.cv{transition:transform .5s cubic-bezier(.2,.7,.2,1)}.card:hover .cv{transform:scale(1.04)}
+.btn{transition:transform .12s,filter .2s,background-color .2s}.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}
+.chip{transition:background-color .2s,color .2s,border-color .2s}.row{transition:background-color .15s}@media (max-width:640px){.dnav{display:none!important}.mob{flex-basis:100%!important;border-left:0!important}}.hs{overflow-x:auto;scrollbar-width:none}.hs::-webkit-scrollbar{display:none}.row:hover{background:#F8F8FA}
+.sk{background:linear-gradient(90deg,#ECEDF1 0,#F6F7F9 50%,#ECEDF1 100%);background-size:1000px 100%;animation:shimmer 1.4s linear infinite}
+.sweep{animation:sweep 2.4s ease-in-out infinite}.check path{stroke-dasharray:32;animation:draw .5s .2s both}
+input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,select:focus,textarea:focus{outline:none;border-color:#253171;box-shadow:0 0 0 4px #E3E6F4}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height:100%;display:flex;flex-direction:column;background:#fff;position:relative;font-family:Inter,system-ui,sans-serif;color:#111322;letter-spacing:-.011em">
+<header style="border-bottom:1px solid #ECEDF1;background:#fff">
+<div style="max-width:1200px;margin:0 auto;padding:0 24px;box-sizing:border-box;height:68px;display:flex;align-items:center;gap:28px">
+<a href="Main.dc.html" style="display:flex;align-items:center;gap:10px"><span style="width:32px;height:32px;border-radius:8px;background:#253171;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;letter-spacing:0;flex:none">SE</span><span style="font-size:17px;font-weight:700;white-space:nowrap">SESC Events</span></a>
+<nav class="dnav" style="display:flex;gap:4px;font-size:15px;font-weight:500;color:#5A5F73;min-width:0;white-space:nowrap"><a href="Events.dc.html" style="padding:8px 12px;border-radius:8px;">Events</a><a href="MyEvents.dc.html" style="padding:8px 12px;border-radius:8px;background:#F3F4F7;color:#111322">My tickets</a></nav>
+<a href="MyEvents.dc.html" style="margin-left:auto"><span style="width:36px;height:36px;border-radius:50%;background:#F3F4F7;color:#111322;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;letter-spacing:0;flex:none">NP</span></a>
+</div>
+</header>
+<main style="max-width:1200px;margin:0 auto;padding:56px 24px 88px;width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:28px">
+<div class="a" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+<div style="display:flex;flex-direction:column;gap:14px"><h1 style="margin:0;font-size:clamp(44px,5vw,60px);line-height:1;font-weight:800;letter-spacing:-.045em">My tickets</h1><span class="n" style="font-size:15px;color:#5A5F73"><b style="color:#111322">2</b> upcoming · <b style="color:#111322">5</b> attended this year</span></div>
+<div role="tablist" style="display:flex;padding:4px;border-radius:999px;background:#F3F4F7;font-size:14px;font-weight:600">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button role="tab" class="chip" onClick="{{t.pick}}" style="height:38px;padding:0 18px;border:0;border-radius:999px;background:{{t.bg}};color:{{t.fg}};box-shadow:{{t.sh}};font:inherit;cursor:pointer">{{t.label}}</button></sc-for>
+</div>
+</div>
+
+<sc-if value="{{upcoming}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:16px">
+<sc-for list="{{tickets}}" as="t" hint-placeholder-count="2">
+<article class="card a" style="animation-delay:{{t.delay}};display:flex;flex-wrap:wrap;border:1px solid #ECEDF1;border-radius:24px;overflow:hidden;background:#fff">
+<div class="mob" style="flex:0 0 220px;min-height:200px;background:{{t.bg}};color:{{t.fg}};padding:18px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between"><span class="n" style="align-self:flex-start;background:#fff;color:#111322;border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;line-height:1.05"><b style="font-size:19px;font-weight:800">{{t.day}}</b><span style="font-size:11px;font-weight:600;color:#5A5F73">{{t.monU}}</span></span><span style="font-size:22px;line-height:1.02;font-weight:800;letter-spacing:-.035em;white-space:pre-line">{{t.cover}}</span></div>
+<div style="flex:999 1 340px;min-width:0;padding:24px 28px;display:flex;flex-direction:column;gap:14px;justify-content:center">
+<div style="display:flex;gap:8px;align-items:center"><span style="font-size:12px;font-weight:700;color:#15803D;background:#E9F5EC;border-radius:999px;padding:5px 10px">Registered</span><span style="font-size:13px;color:#8A8FA3">{{t.catLabel}}</span></div>
+<span style="font-size:24px;font-weight:800;letter-spacing:-.03em">{{t.title}}</span>
+<div class="n" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:14px">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="color:#5A5F73">When</span><b>{{t.date}}, {{t.start}}</b></div>
+<div style="display:flex;flex-direction:column;gap:2px"><span style="color:#5A5F73">Where</span><b>{{t.venue}}</b></div>
+<div style="display:flex;flex-direction:column;gap:2px"><span style="color:#5A5F73">Ticket</span><b style="letter-spacing:.06em">{{t.code}}</b></div>
+</div>
+</div>
+<div class="mob" style="flex:1 1 220px;border-left:2px dashed #ECEDF1;padding:24px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:10px">
+<button class="btn" onClick="{{t.open}}" style="height:46px;border-radius:999px;border:0;background:#253171;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer">{{t.cta}}</button>
+<button class="btn" style="height:46px;border-radius:999px;border:1px solid #DADCE3;background:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Add to calendar</button>
+<button onClick="{{t.cancel}}" style="height:36px;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:#B42318;cursor:pointer">Cancel registration</button>
+</div>
+</article>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{past}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="border:1px solid #ECEDF1;border-radius:24px;overflow:hidden">
+<sc-for list="{{history}}" as="h" hint-placeholder-count="5">
+<div class="row" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:18px 24px;border-bottom:1px solid #ECEDF1">
+<span class="n" style="width:90px;font-size:14px;color:#5A5F73">{{h.date}}</span>
+<b style="flex:1 1 260px;font-size:16px">{{h.title}}</b>
+<span style="font-size:13px;font-weight:700;border-radius:999px;padding:5px 12px;background:{{h.bg}};color:{{h.fg}}">{{h.status}}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<section style="display:flex;flex-direction:column;gap:20px;margin-top:32px"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:26px;font-weight:800;letter-spacing:-.03em">You might like</h2><a href="Events.dc.html" style="font-size:15px;font-weight:600;color:#253171">All events</a></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:36px 24px"><sc-for list="{{recs}}" as="e" hint-placeholder-count="4"><a href="EventDetail.dc.html" class="card a" style="animation-delay:{{e.delay}};display:flex;flex-direction:column;gap:14px;border-radius:18px">
+<div style="position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:{{e.bg}};color:{{e.fg}}">
+<div class="cv" style="position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;transform-origin:left bottom"><span style="font-size:24px;line-height:1.02;font-weight:800;letter-spacing:-.035em;white-space:pre-line">{{e.cover}}</span></div>
+<span class="n" style="position:absolute;left:14px;top:14px;background:#fff;color:#111322;border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;line-height:1.05"><b style="font-size:19px;font-weight:800">{{e.day}}</b><span style="font-size:11px;font-weight:600;color:#5A5F73">{{e.monU}}</span></span>
+<sc-if value="{{e.reg}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:14px;top:14px;font-size:12px;font-weight:700;background:#fff;color:#15803D;border-radius:999px;padding:6px 10px">Registered</span></sc-if>
+<sc-if value="{{e.full}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:14px;top:14px;font-size:12px;font-weight:700;background:#111322;color:#fff;border-radius:999px;padding:6px 10px">Full</span></sc-if>
+</div>
+<div style="display:flex;flex-direction:column;gap:5px;padding:0 2px">
+<span style="font-size:13px;font-weight:600;color:#8A8FA3">{{e.catLabel}}</span>
+<span style="font-size:17px;font-weight:700;letter-spacing:-.02em;line-height:1.3">{{e.title}}</span>
+<span class="n" style="font-size:14px;color:#5A5F73">{{e.wd}} · {{e.start}} · {{e.place}}</span>
+<span class="n" style="font-size:13px;font-weight:600;color:{{e.seatInk}};margin-top:2px">{{e.seats}}</span>
+</div>
+</a></sc-for></div></section>
+</main>
+<footer style="border-top:1px solid #ECEDF1;margin-top:auto">
+<div style="max-width:1200px;margin:0 auto;padding:28px 24px;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;font-size:14px;color:#5A5F73">
+<span style="font-weight:700;color:#111322">SESC · SLIIT</span><a href="https://sliitsesc.org/">sliitsesc.org</a><a href="MyEvents.dc.html">My tickets</a><span style="margin-left:auto">© 2026</span>
+</div>
+</footer>
+
+<sc-if value="{{showQr}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="position:absolute;inset:0;background:rgba(17,19,34,.5);display:flex;justify-content:center;align-items:flex-start;padding-top:96px">
+<div role="dialog" aria-label="Ticket" class="pop" style="width:380px;background:#fff;border-radius:28px;padding:28px;display:flex;flex-direction:column;align-items:center;gap:16px;box-shadow:0 30px 60px rgba(17,19,34,.3)">
+<div style="align-self:stretch;display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:4px"><b style="font-size:20px;letter-spacing:-.03em">{{active.title}}</b><span class="n" style="font-size:14px;color:#5A5F73">{{active.date}} · {{active.start}}</span></div><button onClick="{{close}}" aria-label="Close" style="flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#F3F4F7;font-size:18px;cursor:pointer">×</button></div>
+<div style="padding:16px;border-radius:20px;background:#F6F7F9"><div style="position:relative;width:231px;height:231px"><sc-for list="{{qr}}" as="c" hint-placeholder-count="40"><span style="position:absolute;left:{{c.x}};top:{{c.y}};width:11px;height:11px;background:#111322;border-radius:2px"></span></sc-for></div></div>
+<b class="n" style="font-size:18px;letter-spacing:.12em">{{active.code}}</b>
+<span style="font-size:13px;color:#5A5F73">Show this at the door · brightness up</span>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{showCancel}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="position:absolute;inset:0;background:rgba(17,19,34,.5);display:flex;justify-content:center;align-items:flex-start;padding-top:160px">
+<div role="alertdialog" aria-label="Cancel registration" class="pop" style="width:400px;background:#fff;border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:14px">
+<b style="font-size:22px;letter-spacing:-.03em">Cancel registration?</b>
+<span style="font-size:15px;line-height:1.5;color:#5A5F73">Your seat for {{active.title}} goes to someone else. You can register again while seats are left.</span>
+<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px"><button class="btn" onClick="{{close}}" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #DADCE3;background:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Keep seat</button><button class="btn" onClick="{{close}}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#B42318;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer">Cancel it</button></div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1360}}'>
+class Component extends DCLogic {
+constructor(p){ super(p); this.state = { tab:'up', qr:null, cancel:null }; }
+  renderVals() {
+    const CAT = {
+ workshop:{label:'Workshop',ink:'#253171',tint:'#EEF0F8',icon:'M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14'},
+ online:{label:'Online session',ink:'#0F766E',tint:'#E7F4F2',icon:'M3 5h18v11H3zM8 20h8M12 16v4'},
+ visit:{label:'Industry visit',ink:'#B45309',tint:'#FDF3E2',icon:'M4 21V8l8-5 8 5v13M9 21v-5h6v5M8 11h2M14 11h2'},
+ hack:{label:'Hackathon',ink:'#BE185D',tint:'#FCEAF1',icon:'M13 3L5 14h6l-1 7 8-11h-6z'},
+ career:{label:'Career',ink:'#15803D',tint:'#E9F5EC',icon:'M4 8h16v11H4zM9 8V5h6v3M4 13h16'}
+};
+const EV = [
+ {id:1,title:'Intro to Cloud Native',cat:'online',wd:'Tue',day:'08',mon:'Dec',time:'7.00 – 8.30 pm',venue:'Online · Google Meet',taken:112,cap:200,reg:true,desc:'Containers, Kubernetes and how teams ship to the cloud, from zero.'},
+ {id:2,title:'Git & GitHub for Teams',cat:'workshop',wd:'Thu',day:'10',mon:'Dec',time:'6.30 – 8.30 pm',venue:'G-1302, Main Building',taken:38,cap:60,reg:true,desc:'Branching, pull requests and code review the way real teams work. Bring a laptop.'},
+ {id:3,title:'Industry Visit — [Company]',cat:'visit',wd:'Fri',day:'11',mon:'Dec',time:'8.00 am – 1.00 pm',venue:'[Company office], Colombo',taken:34,cap:40,reg:false,desc:'A morning with a live engineering team. NIC needed for the gate pass.'},
+ {id:4,title:'Hackathon Kickoff',cat:'hack',wd:'Sat',day:'12',mon:'Dec',time:'9.00 am – 12.00 pm',venue:'Main Auditorium',taken:146,cap:250,reg:false,desc:'Meet mentors, form teams of four and get the problem statements.'},
+ {id:5,title:'System Design 101',cat:'online',wd:'Wed',day:'16',mon:'Dec',time:'7.30 – 9.00 pm',venue:'Online · Google Meet',taken:54,cap:300,reg:false,desc:'Load balancers, caches and queues through one campus app.'},
+ {id:6,title:'Resume & LinkedIn Clinic',cat:'career',wd:'Fri',day:'18',mon:'Dec',time:'2.00 – 4.00 pm',venue:'A-405, New Building',taken:45,cap:45,reg:false,desc:'One-to-one reviews with seniors who landed internships.'},
+ {id:7,title:'UI/UX Design Sprint',cat:'workshop',wd:'Sat',day:'09',mon:'Jan',time:'10.00 am – 3.00 pm',venue:'Lab 4, Main Building',taken:12,cap:80,reg:false,desc:'Research, wireframe and prototype a campus app in a day.'},
+ {id:8,title:'Open Source Night',cat:'online',wd:'Thu',day:'14',mon:'Jan',time:'7.00 – 9.00 pm',venue:'Online · Discord',taken:31,cap:150,reg:false,desc:'Pick a beginner issue and open your first pull request.'}
+];
+const COVER = { 1:['#DCEBFB','#173B66','Intro to\nCloud Native','Online'], 2:['#253171','#FFFFFF','Git & GitHub\nfor Teams','G-1302'], 3:['#F6E7CF','#7A4A0B','Industry\nVisit','Colombo'],
+ 4:['#1E2130','#FFFFFF','Hackathon\nKickoff','Auditorium'], 5:['#DDF1E6','#14532D','System\nDesign 101','Online'], 6:['#F8E1E7','#8A1C3B','Resume &\nLinkedIn Clinic','A-405'],
+ 7:['#253171','#FFFFFF','UI/UX\nDesign Sprint','Lab 4'], 8:['#F6E7CF','#7A4A0B','Open Source\nNight','Online'] };
+const enrich = (e, i) => { const c = CAT[e.cat], full = e.taken >= e.cap, left = e.cap - e.taken, cv = COVER[e.id], t = e.time.split(' – ');
+ return { ...e, catLabel:c.label, ink:c.ink, tint:c.tint, icon:c.icon, full, left, pct: Math.round(e.taken/e.cap*100) + '%',
+  seats: full ? 'Full' : left + ' seats left', seatInk: full ? '#B42318' : (left <= 10 ? '#B45309' : '#15803D'), barColor: full ? '#B42318' : c.ink,
+  delay: (i*70) + 'ms', date: e.wd + ', ' + e.day + ' ' + e.mon, cap2: e.taken + ' / ' + e.cap,
+  bg: cv[0], fg: cv[1], cover: cv[2], place: cv[3], monU: e.mon.toUpperCase(), start: /am|pm/.test(t[0]) ? t[0] : t[0] + ' ' + t[1].slice(-2) }; };
+    const codes = { 1:'9D1-VR7', 2:'7K2-QX9' };
+    const tk = EV.map(enrich).filter(e => e.reg).map((e,i) => ({ ...e, code:codes[e.id], cta: e.cat==='online' ? 'Join session' : 'Show QR', delay:(120+i*80)+'ms',
+      open:()=>this.setState({qr:e.id}), cancel:()=>this.setState({cancel:e.id}) }));
+    const qr=[]; let s=7; const f=(x,y,ox,oy)=>{const a=x-ox,b=y-oy; if(a<0||b<0||a>6||b>6) return null; return a===0||b===0||a===6||b===6||(a>=2&&a<=4&&b>=2&&b<=4);};
+    for(let y=0;y<21;y++) for(let x=0;x<21;x++){ let v=f(x,y,0,0); if(v===null) v=f(x,y,14,0); if(v===null) v=f(x,y,0,14); s=(s*9301+49297)%233280;
+      const on=v!==null?v:((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12))?false:s/233280>0.52; if(on) qr.push({x:x*11+'px',y:y*11+'px'}); }
+    const st = { a:['Attended','#E9F5EC','#15803D'], m:['Missed','#FDF3E2','#B45309'], c:['Cancelled','#F3F4F7','#5A5F73'] };
+    const history = [['21 Nov','UI/UX Workshop 2026','a'],['14 Nov','Industry Visit — GTN','a'],['02 Nov','Freshers Welcome Meetup','a'],['24 Oct','Intro to Docker','m'],['10 Oct','Mock Interview Night','c']]
+      .map(h => ({ date:h[0], title:h[1], status:st[h[2]][0], bg:st[h[2]][1], fg:st[h[2]][2] }));
+    const id = this.state.qr || this.state.cancel, active = tk.find(t=>t.id===id) || tk[0];
+    const tab = (k,label) => { const on = this.state.tab===k; return { label, pick:()=>this.setState({tab:k}), bg:on?'#fff':'transparent', fg:on?'#111322':'#5A5F73', sh:on?'0 1px 3px rgba(17,19,34,.12)':'none' }; };
+    const recs = EV.map(enrich).filter(e=>!e.reg&&!e.full).slice(0,4).map((e,i)=>({...e, delay:(300+i*70)+'ms'}));
+    return { recs, tabs:[tab('up','Upcoming · 2'), tab('past','Past · 5')], upcoming:this.state.tab==='up', past:this.state.tab==='past', tickets:tk, history, qr, active,
+      showQr:this.state.qr!==null, showCancel:this.state.cancel!==null, close:()=>this.setState({qr:null,cancel:null}) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,11 +1,18 @@
 import { EventForm } from "../shared/EventForm";
+import { BackLink } from "@/components/back-link";
 
 export default function NewEventPage() {
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold tracking-tight">Create event</h2>
+    <>
+      <div>
+        <BackLink href="/admin/events" label="All events" />
+        <p className="eyebrow mt-6">New event</p>
+        <h1 className="t-xl">Create an event</h1>
+        <p className="mt-4 text-sm text-mut">
+          Fill in the basics, then publish when it&apos;s ready.
+        </p>
+      </div>
       <EventForm />
-    </div>
+    </>
   );
 }
-
