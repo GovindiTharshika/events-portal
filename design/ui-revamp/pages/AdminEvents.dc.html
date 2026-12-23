@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SESC Admin — Events</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff}
+a{color:inherit;text-decoration:none}
+.n{font-variant-numeric:tabular-nums}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.96)}}@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes grow{from{transform:scaleX(0)}}@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,102,0,.55)}100%{box-shadow:0 0 0 9px rgba(255,102,0,0)}}
+@keyframes shimmer{from{background-position:-500px 0}to{background-position:500px 0}}@keyframes sweep{0%,100%{top:14px}50%{top:226px}}@keyframes draw{from{stroke-dashoffset:32}}
+.a{animation:up .55s cubic-bezier(.2,.7,.2,1) both}.fade{animation:fade .25s ease both}.pop{animation:pop .32s cubic-bezier(.2,.8,.2,1) both}.sheet{animation:sheet .42s cubic-bezier(.2,.8,.2,1) both}
+.bar{transform-origin:left;animation:grow 1s cubic-bezier(.2,.7,.2,1) .25s both}.live{animation:pulse 1.6s ease-out infinite}
+.card{transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s}.card:hover{transform:translateY(-3px);box-shadow:0 16px 32px -18px rgba(17,19,34,.28)}
+.cv{transition:transform .5s cubic-bezier(.2,.7,.2,1)}.card:hover .cv{transform:scale(1.04)}
+.btn{transition:transform .12s,filter .2s,background-color .2s}.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}
+.chip{transition:background-color .2s,color .2s,border-color .2s}.row{transition:background-color .15s}@media (max-width:640px){.dnav{display:none!important}.mob{flex-basis:100%!important;border-left:0!important}}.hs{overflow-x:auto;scrollbar-width:none}.hs::-webkit-scrollbar{display:none}.row:hover{background:#F8F8FA}
+.sk{background:linear-gradient(90deg,#ECEDF1 0,#F6F7F9 50%,#ECEDF1 100%);background-size:1000px 100%;animation:shimmer 1.4s linear infinite}
+.sweep{animation:sweep 2.4s ease-in-out infinite}.check path{stroke-dasharray:32;animation:draw .5s .2s both}
+input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,select:focus,textarea:focus{outline:none;border-color:#253171;box-shadow:0 0 0 4px #E3E6F4}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height:100%;display:flex;flex-wrap:wrap;background:#F6F7F9;font-family:Inter,system-ui,sans-serif;color:#111322;letter-spacing:-.011em">
+<aside style="flex:1 1 220px;max-width:240px;border-right:1px solid #ECEDF1;padding:20px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:28px;background:#fff">
+<a href="AdminEvents.dc.html" style="display:flex;align-items:center;gap:10px;padding:0 8px"><span style="width:32px;height:32px;border-radius:8px;background:#253171;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;letter-spacing:0;flex:none">SE</span><span style="font-size:16px;font-weight:700">SESC Admin</span></a>
+<nav style="display:flex;flex-direction:column;gap:2px"><a href="AdminEvents.dc.html" style="height:40px;padding:0 12px;border-radius:8px;display:flex;align-items:center;font-size:15px;font-weight:600;background:#F3F4F7;color:#111322">Events</a><a href="AdminRegistrants.dc.html" style="height:40px;padding:0 12px;border-radius:8px;display:flex;align-items:center;font-size:15px;font-weight:500;background:transparent;color:#5A5F73">Registrants</a><a href="Scanner.dc.html" style="height:40px;padding:0 12px;border-radius:8px;display:flex;align-items:center;font-size:15px;font-weight:500;background:transparent;color:#5A5F73">Door scanner</a><a href="AuditLogs.dc.html" style="height:40px;padding:0 12px;border-radius:8px;display:flex;align-items:center;font-size:15px;font-weight:500;background:transparent;color:#5A5F73">Audit logs</a></nav>
+<a href="Main.dc.html" style="margin-top:auto;padding:0 12px;font-size:14px;color:#5A5F73">← Portal</a>
+</aside>
+<main style="flex:999 1 640px;min-width:0;padding:36px 40px 56px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px">
+<h1 style="margin:0;font-size:36px;font-weight:800;letter-spacing:-.04em">Events</h1>
+<a href="AdminEventForm.dc.html" style="height:44px;padding:0 20px;border-radius:999px;background:#253171;color:#fff;display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:700"><span aria-hidden="true" style="font-size:20px;line-height:1">+</span>New event</a>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+<div style="background:#fff;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:#5A5F73">Published</span><span class="n" style="font-size:30px;font-weight:800;letter-spacing:-.03em">6</span></div>
+<div style="background:#fff;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:#5A5F73">Drafts</span><span class="n" style="font-size:30px;font-weight:800;letter-spacing:-.03em">2</span></div>
+<div style="background:#fff;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:#5A5F73">Registrations, 7 days</span><span class="n" style="font-size:30px;font-weight:800;letter-spacing:-.03em">336</span></div>
+<div style="background:#fff;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:#5A5F73">Next</span><span class="n" style="font-size:20px;font-weight:800;letter-spacing:-.03em;margin-top:6px">Tue 8 Dec, 7 pm</span></div>
+</div>
+<div style="background:#fff;border-radius:20px;overflow:hidden">
+<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #ECEDF1">
+<div style="display:flex;padding:4px;border-radius:999px;background:#F3F4F7;font-size:14px;font-weight:600"><span style="padding:6px 14px;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(17,19,34,.1)">All</span><span style="padding:6px 14px;color:#5A5F73">Published</span><span style="padding:6px 14px;color:#5A5F73">Drafts</span><span style="padding:6px 14px;color:#5A5F73">Archived</span></div>
+<input aria-label="Search events" placeholder="Search" style="height:40px;width:220px;padding:0 14px;border:0;border-radius:999px;background:#F3F4F7;font:inherit;font-size:14px">
+</div>
+<div style="overflow-x:auto"><div style="min-width:860px">
+<div style="display:grid;grid-template-columns:minmax(260px,2.2fr) minmax(130px,1fr) 110px minmax(150px,1fr) 170px;gap:16px;padding:12px 20px;font-size:13px;color:#5A5F73"><span>Event</span><span>Date</span><span>Status</span><span>Registered</span><span></span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<div class="row a" style="animation-delay:{{r.delay}};display:grid;grid-template-columns:minmax(260px,2.2fr) minmax(130px,1fr) 110px minmax(150px,1fr) 170px;gap:16px;align-items:center;padding:12px 20px;border-top:1px solid #ECEDF1;font-size:15px">
+<div style="display:flex;align-items:center;gap:12px;min-width:0"><span style="flex:none;width:40px;height:40px;border-radius:10px;background:{{r.bg}}"></span><span style="display:flex;flex-direction:column;min-width:0"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.title}}</b><span style="font-size:13px;color:#5A5F73">{{r.type}}</span></span></div>
+<span class="n" style="color:#3B3F52">{{r.date}}</span>
+<span><span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:{{r.sBg}};color:{{r.sFg}}">{{r.status}}</span></span>
+<div style="display:flex;align-items:center;gap:10px"><div style="flex:1;max-width:90px;height:6px;border-radius:3px;background:#ECEDF1;overflow:hidden"><div class="bar" style="height:6px;width:{{r.pct}};background:#253171"></div></div><span class="n" style="font-size:14px">{{r.reg}}</span></div>
+<div style="display:flex;justify-content:flex-end;gap:16px;font-size:14px;font-weight:600;color:#253171"><a href="AdminRegistrants.dc.html">Registrants</a><a href="AdminEventForm.dc.html">Edit</a></div>
+</div>
+</sc-for>
+</div></div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+renderVals() {
+    const S = { P:['Published','#EAF6EF','#155B35'], D:['Draft','#F3F4F7','#3B3F52'], A:['Archived','#F3F4F7','#8A8FA3'] };
+    const raw = [
+      ['Intro to Cloud Native','Online','8 Dec · 7.00 pm','P',112,200,'#DCEBFB'],['Git & GitHub for Teams','Workshop','10 Dec · 6.30 pm','P',38,60,'#253171'],
+      ['Industry Visit — [Company]','Industry visit','11 Dec · 8.00 am','P',34,40,'#F6E7CF'],['Hackathon Kickoff','Hackathon','12 Dec · 9.00 am','P',146,250,'#1E2130'],
+      ['System Design 101','Online','16 Dec · 7.30 pm','P',54,300,'#DDF1E6'],['Resume & LinkedIn Clinic','Career','18 Dec · 2.00 pm','P',45,45,'#F8E1E7'],
+      ['UI/UX Design Sprint','Workshop','9 Jan · 10.00 am','D',0,80,'#253171'],['Open Source Night','Online','14 Jan · 7.00 pm','D',0,150,'#F6E7CF']
+    ];
+    return { rows: raw.map((r,i) => ({ title:r[0], type:r[1], date:r[2], status:S[r[3]][0], sBg:S[r[3]][1], sFg:S[r[3]][2], reg:r[4]+' / '+r[5], pct:Math.round(r[4]/r[5]*100)+'%', bg:r[6], delay:(i*50)+'ms' })) };
+  }
+}
+</script>
+</body>
+</html>

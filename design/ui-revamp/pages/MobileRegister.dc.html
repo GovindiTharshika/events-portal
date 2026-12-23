@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone — Register</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff}
+a{color:inherit;text-decoration:none}
+.n{font-variant-numeric:tabular-nums}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.96)}}@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes grow{from{transform:scaleX(0)}}@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,102,0,.55)}100%{box-shadow:0 0 0 9px rgba(255,102,0,0)}}
+@keyframes shimmer{from{background-position:-500px 0}to{background-position:500px 0}}@keyframes sweep{0%,100%{top:14px}50%{top:226px}}@keyframes draw{from{stroke-dashoffset:32}}
+.a{animation:up .55s cubic-bezier(.2,.7,.2,1) both}.fade{animation:fade .25s ease both}.pop{animation:pop .32s cubic-bezier(.2,.8,.2,1) both}.sheet{animation:sheet .42s cubic-bezier(.2,.8,.2,1) both}
+.bar{transform-origin:left;animation:grow 1s cubic-bezier(.2,.7,.2,1) .25s both}.live{animation:pulse 1.6s ease-out infinite}
+.card{transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s}.card:hover{transform:translateY(-3px);box-shadow:0 16px 32px -18px rgba(17,19,34,.28)}
+.cv{transition:transform .5s cubic-bezier(.2,.7,.2,1)}.card:hover .cv{transform:scale(1.04)}
+.btn{transition:transform .12s,filter .2s,background-color .2s}.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}
+.chip{transition:background-color .2s,color .2s,border-color .2s}.row{transition:background-color .15s}@media (max-width:640px){.dnav{display:none!important}.mob{flex-basis:100%!important;border-left:0!important}}.hs{overflow-x:auto;scrollbar-width:none}.hs::-webkit-scrollbar{display:none}.row:hover{background:#F8F8FA}
+.sk{background:linear-gradient(90deg,#ECEDF1 0,#F6F7F9 50%,#ECEDF1 100%);background-size:1000px 100%;animation:shimmer 1.4s linear infinite}
+.sweep{animation:sweep 2.4s ease-in-out infinite}.check path{stroke-dasharray:32;animation:draw .5s .2s both}
+input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,select:focus,textarea:focus{outline:none;border-color:#253171;box-shadow:0 0 0 4px #E3E6F4}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#F6E7CF;font-family:Inter,system-ui,sans-serif;color:#111322;letter-spacing:-.011em">
+<div style="padding:76px 16px;color:#7A4A0B;font-size:46px;line-height:.98;font-weight:800;letter-spacing:-.05em">Industry<br>Visit</div>
+<div class="fade" style="position:absolute;inset:0;background:rgba(17,19,34,.45)"></div>
+<sc-if value="{{form}}" hint-placeholder-val="{{ true }}">
+<form class="sheet" style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:12px 16px 32px;display:flex;flex-direction:column;gap:16px">
+<span style="align-self:center;width:40px;height:4px;border-radius:2px;background:#DADCE3"></span>
+<div style="display:flex;justify-content:space-between;align-items:center"><div style="display:flex;flex-direction:column;gap:2px"><b style="font-size:22px;letter-spacing:-.035em">Register</b><span class="n" style="font-size:13px;color:#5A5F73">Industry Visit · Fri 11 Dec, 8.00 am</span></div><a href="MobileEventDetail.dc.html" aria-label="Close" style="width:40px;height:40px;border-radius:50%;background:#F3F4F7;display:flex;align-items:center;justify-content:center;font-size:18px">×</a></div>
+<div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:#F6F7F9"><span style="width:36px;height:36px;border-radius:50%;background:#F3F4F7;color:#111322;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;letter-spacing:0;flex:none">NP</span><span style="display:flex;flex-direction:column"><b style="font-size:15px">Nimesha Perera</b><span class="n" style="font-size:13px;color:#5A5F73">IT22104512 · it22104512@my.sliit.lk</span></span></div>
+<label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:600">NIC number</span><input placeholder="199912345678 or 991234567V" style="height:50px;padding:0 14px;border:1px solid #DADCE3;border-radius:12px;font:inherit;font-size:16px"></label>
+<label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:600">Phone</span><input inputmode="tel" placeholder="071 234 5678" style="height:50px;padding:0 14px;border:1px solid #DADCE3;border-radius:12px;font:inherit;font-size:16px"></label>
+<button type="button" class="btn" onClick="{{submit}}" style="height:54px;border:0;border-radius:999px;background:#253171;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer">Confirm registration</button>
+<span style="font-size:12px;color:#8A8FA3;text-align:center">NIC is only shared with the company for this visit.</span>
+</form>
+</sc-if>
+<sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+<div class="sheet" style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:12px 16px 32px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center">
+<span style="width:40px;height:4px;border-radius:2px;background:#DADCE3"></span>
+<span class="pop" style="margin-top:14px;width:72px;height:72px;border-radius:50%;background:#E9F5EC;color:#15803D;display:flex;align-items:center;justify-content:center"><svg class="check" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
+<b style="font-size:26px;letter-spacing:-.035em">You're in</b>
+<span class="n" style="font-size:15px;color:#5A5F73">Ticket 4M8-PL2 · emailed to you</span>
+<div class="n" style="align-self:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left"><div style="background:#F6F7F9;border-radius:14px;padding:12px"><span style="font-size:12px;color:#5A5F73">When</span><br><b style="font-size:14px">Fri 11 Dec, 8 am</b></div><div style="background:#F6F7F9;border-radius:14px;padding:12px"><span style="font-size:12px;color:#5A5F73">Bus</span><br><b style="font-size:14px">Malabe, 7.30 am</b></div></div>
+<a href="MobileTicket.dc.html" class="btn" style="align-self:stretch;height:54px;border-radius:999px;background:#253171;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700">View ticket</a>
+<button onClick="{{again}}" style="height:40px;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:#5A5F73;cursor:pointer">Done</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p){ super(p); this.state={ done:false }; }
+  renderVals(){ return { form:!this.state.done, done:this.state.done, submit:()=>this.setState({done:true}), again:()=>this.setState({done:false}) }; }
+}
+</script>
+</body>
+</html>

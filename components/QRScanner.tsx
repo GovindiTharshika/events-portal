@@ -294,17 +294,17 @@ export default function QRScanner({
     <div
       className={
         isKiosk
-          ? "fixed inset-0 z-50 flex min-h-screen w-full flex-col items-center gap-5 overflow-y-auto bg-slate-950 p-4 text-white sm:justify-center sm:p-8"
-          : "mx-auto flex w-full max-w-md flex-col gap-4 px-2 sm:px-0"
+          ? "fixed inset-0 z-50 flex min-h-screen w-full flex-col items-center gap-5 overflow-y-auto bg-[#0C0E1A] p-4 text-white sm:justify-center sm:p-8"
+          : "flex w-full max-w-md flex-col gap-4"
       }
     >
       {isKiosk && (
         <div className="flex w-full max-w-2xl items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold sm:text-2xl">
+            <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[32px]">
               {eventTitle ?? "Self-service check-in"}
             </h1>
-            <p className="mt-1 text-sm text-slate-300">
+            <p className="mt-1 text-[15px] text-[#C9CEEA]">
               Hold your ticket QR code in front of the camera.
             </p>
           </div>
@@ -312,7 +312,7 @@ export default function QRScanner({
             <button
               type="button"
               onClick={onChangeEvent}
-              className="shrink-0 rounded-lg border border-slate-500 px-3 py-2 text-sm font-medium hover:bg-slate-800"
+              className="press h-10 shrink-0 rounded-full border border-white/25 px-4 text-sm font-semibold text-white hover:bg-white/10"
             >
               Change event
             </button>
@@ -320,36 +320,48 @@ export default function QRScanner({
         </div>
       )}
 
+      {/* Camera viewport */}
       <div
-        id="reader"
-        className={`min-h-[260px] w-full overflow-hidden rounded-xl bg-black shadow-sm sm:min-h-[320px] ${
-          isKiosk ? "max-w-2xl" : ""
-        } [&>div]:!w-full [&_canvas]:h-full [&_canvas]:w-full [&_video]:h-full [&_video]:w-full [&_video]:object-cover`}
-      ></div>
-
-      {cameraError && (
-        <div className="flex flex-col gap-3">
-          <div className="rounded-lg bg-amber-600 p-4 text-center text-sm font-semibold text-white shadow-lg sm:text-base">
-            {cameraError}
+        className={`relative w-full overflow-hidden bg-[#0C0E1A] ${
+          isKiosk ? "max-w-2xl rounded-[24px]" : "rounded-[12px] border border-edge"
+        }`}
+      >
+        <div
+          id="reader"
+          className="min-h-[300px] sm:min-h-[340px] [&>div]:!w-full [&_canvas]:h-full [&_canvas]:w-full [&_video]:h-full [&_video]:w-full [&_video]:object-cover"
+        ></div>
+        {isStartingCamera && !cameraError && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-[#C9CEEA]">
+            <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-white" />
+            <span className="text-sm">Starting camera…</span>
           </div>
-          <button
-            type="button"
-            onClick={restartCamera}
-            className={`w-full rounded-lg px-4 py-2 font-medium text-white transition-colors hover:bg-slate-700 sm:w-auto ${
-              isKiosk ? "bg-slate-700" : "bg-slate-800"
-            }`}
-          >
-            Retry Camera
-          </button>
-        </div>
-      )}
+        )}
+      </div>
 
-      {isStartingCamera && !cameraError && (
-        <div className="rounded-lg bg-slate-100 p-3 text-center text-sm font-medium text-slate-700 sm:text-base">
-          Starting camera...
-        </div>
-      )}
+      {cameraError &&
+        (isKiosk ? (
+          <div className="flex animate-pop flex-col gap-3 rounded-[20px] bg-[#FDF3E2] p-4 text-[#8A4B0F]">
+            <p className="text-[15px] font-semibold">{cameraError}</p>
+            <button
+              type="button"
+              onClick={restartCamera}
+              className="press h-11 rounded-full bg-brand-ink px-5 text-[15px] font-bold text-white"
+            >
+              Retry camera
+            </button>
+          </div>
+        ) : (
+          <div className="flex animate-pop flex-col items-start gap-4 border-l-2 border-low pl-4">
+            <p role="alert" className="text-sm">
+              {cameraError}
+            </p>
+            <button type="button" onClick={restartCamera} className="btn-line h-9">
+              Retry camera
+            </button>
+          </div>
+        ))}
 
+      {/* Scan result */}
       {scanResult && (
         <div
           role="status"
@@ -357,21 +369,31 @@ export default function QRScanner({
           className={
             isKiosk
               ? `fixed inset-0 z-[60] flex flex-col items-center justify-center p-8 text-center text-white ${
-                  scanResult.success ? "bg-green-700" : "bg-red-700"
+                  scanResult.success ? "bg-seat-ok" : "bg-seat-full"
                 }`
-              : `rounded-lg p-4 text-center text-sm font-bold text-white shadow-lg transition-all sm:text-base ${
-                  scanResult.success ? "bg-green-600" : "bg-red-600"
+              : `animate-pop rounded-[12px] px-5 py-5 text-white ${
+                  scanResult.success ? "bg-seat-ok" : "bg-seat-full"
                 }`
           }
         >
-          {isKiosk && (
-            <span className="mb-4 text-6xl" aria-hidden="true">
-              {scanResult.success ? "✓" : "×"}
-            </span>
-          )}
-          <span className={isKiosk ? "text-3xl font-bold sm:text-5xl" : ""}>
+          <p
+            className={
+              isKiosk
+                ? "text-[44px] font-extrabold leading-none tracking-[-0.04em] sm:text-[64px]"
+                : "text-[26px] font-light leading-none tracking-[-0.02em]"
+            }
+          >
+            {scanResult.success ? "Checked in" : "Not checked in"}
+          </p>
+          <p
+            className={
+              isKiosk
+                ? "mt-4 text-xl font-semibold opacity-95 sm:text-2xl"
+                : "mt-2.5 text-sm font-normal opacity-95"
+            }
+          >
             {scanResult.message}
-          </span>
+          </p>
         </div>
       )}
     </div>

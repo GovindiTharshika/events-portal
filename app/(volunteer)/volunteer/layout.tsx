@@ -1,50 +1,56 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { ReactNode, Suspense } from "react";
 
-export default async function VolunteerLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const supabase = await createClient();
+import { CommitteeHeader } from "@/components/committee-header";
+import { requireAdminOrVolunteer } from "@/lib/auth/require-role";
+import VolunteerLoading from "./loading";
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+// The header renders instantly. The access check (admins and volunteers only)
+// and the signed-in user stream in behind Suspense (required with Cache
+// Components). Pages still call requireAdminOrVolunteer() themselves.
+export default function VolunteerLayout({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <Suspense fallback={<div className="h-16 border-b border-hair md:h-[68px]" />}>
+        <SignedInHeader />
+      </Suspense>
+      <main className="wrap flex flex-1 flex-col gap-12 pb-28 pt-8 md:pt-12">
+        <Suspense fallback={<VolunteerLoading />}>
+          <VolunteerGate>{children}</VolunteerGate>
+        </Suspense>
+      </main>
+    </>
+  );
+}
 
-  if (!user) {
-    redirect("/auth/login");
-  }
-
-  // Check their role in the database
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("is_admin, is_volunteer")
-    .eq("id", user.id)
-    .single();
-
-  // The Security Gate Logic:
-  // If they are NOT an admin AND NOT a volunteer, kick them back to the student view.
-  // Note: We allow Admins in here too, so the Secretary can also scan tickets if it gets busy!
-  if (!profile?.is_admin && !profile?.is_volunteer) {
-    redirect("/events");
-  }
+async function SignedInHeader() {
+  const { user, isAdmin } = await requireAdminOrVolunteer();
+  const fullName = user.user_metadata?.full_name;
+  const name =
+    (typeof fullName === "string" && fullName.trim()) || user.email || "Volunteer";
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      {/* A simple, distinct top navigation bar just for the scanning app */}
-      <header className="bg-orange-600 text-white p-4 shadow-md">
-        <div className="max-w-4xl mx-auto flex justify-between items-center">
-          <h1 className="font-bold text-xl">SESC Scanner Team</h1>
-          <span className="text-sm opacity-90 hidden sm:inline-block">
-            Logged in as: {user.email}
-          </span>
-        </div>
-      </header>
-
-      <main className="flex-1 p-4 sm:p-8">
-        <div className="max-w-4xl mx-auto">{children}</div>
-      </main>
-    </div>
+    <CommitteeHeader
+      home="/volunteer"
+      area="Check-in"
+      name={name}
+      links={
+        isAdmin
+          ? [
+              { href: "/volunteer", label: "Today" },
+              { href: "/tasks", label: "Tasks" },
+              { href: "/admin/events", label: "Admin" },
+            ]
+          : [
+              { href: "/volunteer", label: "Today" },
+              { href: "/tasks", label: "Tasks" },
+            ]
+      }
+    />
   );
+}
+
+/** Redirects to login or /events unless the visitor is an admin or volunteer. */
+async function VolunteerGate({ children }: { children: ReactNode }) {
+  await requireAdminOrVolunteer();
+  return <>{children}</>;
 }

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { requireAdmin } from "@/lib/auth/require-role";
 import { EventForm } from "../../shared/EventForm";
+import { BackLink } from "@/components/back-link";
 
 type PageProps = {
   params: Promise<{
@@ -26,10 +27,16 @@ export default async function EditEventPage(props: PageProps) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold tracking-tight">Edit event</h2>
+    <>
+      <div>
+        <BackLink href="/admin/events" label="All events" />
+        <p className="eyebrow mt-6">Edit event</p>
+        <h1 className="t-xl balance max-w-[20em]">{data.title}</h1>
+        <p className="mt-4 text-sm text-mut">
+          Changes go live as soon as you save.
+        </p>
+      </div>
       <EventForm initialEvent={data} />
-    </div>
+    </>
   );
 }
-
