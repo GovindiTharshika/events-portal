@@ -287,7 +287,12 @@ export default async function EventDetailPage(props: PageProps) {
     { label: event.type === "virtual" ? "Where" : "Venue", value: placeOf(event) },
     {
       label: isVisit ? "Bus" : "Seats",
-      value: event.capacity ? `${event.capacity} seats · free` : "Free",
+      value:
+        remainingSeats === null
+          ? "Free"
+          : remainingSeats === 0
+            ? "Full"
+            : `${remainingSeats} ${remainingSeats === 1 ? "seat" : "seats"} remaining · free`,
     },
   ];
 
@@ -431,6 +436,7 @@ export default async function EventDetailPage(props: PageProps) {
                 isLoggedIn={Boolean(user)}
                 initiallyRegistered={initiallyRegistered}
                 hasSecurityData={hasSecurityData}
+                isFull={remainingSeats === 0}
                 studentName={studentName}
                 studentId={studentId}
               />

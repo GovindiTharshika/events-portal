@@ -1,6 +1,12 @@
 import Link from "next/link";
 
-import { EventRow, EventTag, Flyer, FlyerCard } from "@/components/event-card";
+import {
+  EventRow,
+  EventTag,
+  Flyer,
+  FlyerCard,
+  SeatCount,
+} from "@/components/event-card";
 import { GlanceRail } from "@/components/motion/glance-rail";
 import { SplitTitle } from "@/components/motion/split-title";
 import { SiteFooter } from "@/components/site-footer";
@@ -45,6 +51,33 @@ export default async function Home() {
     .limit(24);
 
   const events = (data ?? []) as HomeEvent[];
+
+  if (events.some((event) => event.capacity != null)) {
+    const { data: counts, error: countsError } = await supabase.rpc(
+      "get_published_event_registration_counts",
+    );
+
+    if (countsError) {
+      console.error("Error fetching registration counts", countsError);
+    } else {
+      const countsByEvent = new Map(
+        ((counts ?? []) as {
+          event_id: string;
+          registered_count: number | string;
+        }[]).map((row) => [
+          row.event_id,
+          Number(row.registered_count) || 0,
+        ]),
+      );
+
+      for (const event of events) {
+        const count = countsByEvent.get(event.id);
+        if (count !== undefined) {
+          event.registrationCount = count;
+        }
+      }
+    }
+  }
 
   let registeredIds = new Set<string>();
   if (user) {
@@ -137,8 +170,12 @@ export default async function Home() {
                 </HeroFact>
                 <HeroFact label="Venue">{placeOf(featured)}</HeroFact>
                 {featured.capacity ? (
-                  <HeroFact label="Capacity">
-                    <span className="tabular">{featured.capacity} seats</span>
+                  <HeroFact label="Seats">
+                    {featured.registrationCount !== undefined ? (
+                      <SeatCount event={featured} />
+                    ) : (
+                      <span className="tabular">{featured.capacity} seats</span>
+                    )}
                   </HeroFact>
                 ) : null}
               </dl>
