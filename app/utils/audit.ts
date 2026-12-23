@@ -34,8 +34,14 @@ async function getRequestMeta(): Promise<RequestMeta> {
   const h = await headers();
   const forwardedFor = h.get("x-forwarded-for");
 
+  // Prefer the address set by the host (Netlify), which clients can't spoof.
+  // x-forwarded-for's first entry is client-controlled, so it's a fallback only.
   return {
-    ipAddress: forwardedFor?.split(",")[0]?.trim() ?? h.get("x-real-ip"),
+    ipAddress:
+      h.get("x-nf-client-connection-ip") ??
+      h.get("x-real-ip") ??
+      forwardedFor?.split(",")[0]?.trim() ??
+      null,
     userAgent: h.get("user-agent"),
     referer: h.get("referer"),
   };

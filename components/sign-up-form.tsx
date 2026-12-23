@@ -33,7 +33,7 @@ const signUpSchema = z
             "You must use a valid SLIIT email address (@my.sliit.lk or @sliit.lk)",
         },
       ),
-    password: z.string().min(6, "Password must be at least 6 characters"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
     repeatPassword: z.string().min(1, "Please confirm your password"),
   })
   .refine((data) => data.password === data.repeatPassword, {

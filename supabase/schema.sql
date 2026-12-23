@@ -67,6 +67,9 @@ create index if not exists events_status_start_at_idx on public.events(status, s
 create index if not exists registrations_user_status_created_idx on public.event_registrations(user_id, status, created_at desc);
 create index if not exists registrations_event_status_idx on public.event_registrations(event_id, status);
 create index if not exists audit_logs_created_at_idx on public.audit_logs(created_at desc);
+-- One account per student ID.
+create unique index if not exists profiles_student_id_unique on public.profiles (upper(btrim(student_id)))
+where nullif(btrim(student_id), '') is not null;
 
 -- SECURITY DEFINER helpers avoid recursive profile RLS checks.
 create or replace function public.is_current_user_admin()
@@ -106,6 +109,54 @@ drop trigger if exists profiles_protect_roles on public.profiles;
 create trigger profiles_protect_roles before insert or update on public.profiles
 for each row execute function public.protect_profile_roles();
 
+-- For students, email mirrors the sign-in email, and student ID and NIC cannot
+-- be changed once set (admins can still correct them).
+create or replace function public.protect_profile_identity()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  sign_in_email text;
+begin
+  if (select auth.uid()) is null or public.is_current_user_admin() then
+    return new;
+  end if;
+  select lower(u.email) into sign_in_email from auth.users u where u.id = new.id;
+  if sign_in_email is not null then
+    new.email := sign_in_email;
+  elsif tg_op = 'UPDATE' then
+    new.email := old.email;
+  end if;
+  if tg_op = 'UPDATE' then
+    if nullif(btrim(old.student_id), '') is not null then new.student_id := old.student_id; end if;
+    if nullif(btrim(old.nic_number), '') is not null then new.nic_number := old.nic_number; end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists profiles_protect_identity on public.profiles;
+create trigger profiles_protect_identity before insert or update on public.profiles
+for each row execute function public.protect_profile_identity();
+
+-- Non-admin updates through the API (volunteers) may only check people in.
+-- Database functions such as cancel_event_registration run as their owner.
+create or replace function public.protect_registration_changes()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if current_user <> 'authenticated' or public.is_current_user_admin() then
+    return new;
+  end if;
+  if new.id is distinct from old.id
+     or new.event_id is distinct from old.event_id
+     or new.user_id is distinct from old.user_id
+     or new.status is distinct from old.status
+     or new.created_at is distinct from old.created_at
+     or (old.attended and not new.attended)
+  then
+    raise exception 'Only check-in is allowed' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
 create or replace function public.set_updated_at()
 returns trigger language plpgsql set search_path = '' as $$
 begin new.updated_at := now(); return new; end;
@@ -114,6 +165,9 @@ drop trigger if exists events_set_updated_at on public.events;
 create trigger events_set_updated_at before update on public.events for each row execute function public.set_updated_at();
 drop trigger if exists registrations_set_updated_at on public.event_registrations;
 create trigger registrations_set_updated_at before update on public.event_registrations for each row execute function public.set_updated_at();
+drop trigger if exists event_registrations_protect_changes on public.event_registrations;
+create trigger event_registrations_protect_changes before update on public.event_registrations
+for each row execute function public.protect_registration_changes();
 
 alter table public.profiles enable row level security;
 alter table public.events enable row level security;
@@ -145,6 +199,28 @@ drop policy if exists events_admin_delete on public.events;
 create policy events_admin_delete on public.events for delete to authenticated
 using (public.is_current_user_admin());
 
+-- Self-registration needs a published event that has not ended and, for
+-- industry visits, a NIC and phone on the profile.
+create or replace function public.can_self_register(p_event_id uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1
+    from public.events e
+    left join public.profiles p on p.id = (select auth.uid())
+    where e.id = p_event_id
+      and (select auth.uid()) is not null
+      and e.status = 'published'
+      and coalesce(e.end_at, e.start_at) > now()
+      and (
+        e.type <> 'industry_visit'
+        or (nullif(btrim(p.nic_number), '') is not null and nullif(btrim(p.phone_number), '') is not null)
+      )
+  )
+$$;
+revoke all on function public.can_self_register(uuid) from public;
+revoke all on function public.can_self_register(uuid) from anon;
+grant execute on function public.can_self_register(uuid) to authenticated;
+
 -- Owners can register for themselves and read their tickets. Event staff can manage check-in.
 drop policy if exists registrations_read_owner_or_staff on public.event_registrations;
 create policy registrations_read_owner_or_staff on public.event_registrations for select to authenticated
@@ -152,9 +228,12 @@ using (user_id = (select auth.uid()) or public.is_current_user_volunteer_or_admi
 drop policy if exists registrations_insert_owner_or_admin on public.event_registrations;
 create policy registrations_insert_owner_or_admin on public.event_registrations for insert to authenticated
 with check (
-  (user_id = (select auth.uid()) and exists (
-    select 1 from public.events e where e.id = event_id and e.status = 'published'
-  ))
+  (
+    user_id = (select auth.uid())
+    and status = 'registered'
+    and attended = false
+    and public.can_self_register(event_id)
+  )
   or public.is_current_user_admin()
 );
 drop policy if exists registrations_update_staff on public.event_registrations;
@@ -165,13 +244,13 @@ drop policy if exists registrations_delete_admin on public.event_registrations;
 create policy registrations_delete_admin on public.event_registrations for delete to authenticated
 using (public.is_current_user_admin());
 
--- Only admins can view or create audit records.
+-- Only admins can view audit records. Admins and volunteers (check-in scans) can create them.
 drop policy if exists audit_logs_admin_select on public.audit_logs;
 create policy audit_logs_admin_select on public.audit_logs for select to authenticated
 using (public.is_current_user_admin());
 drop policy if exists audit_logs_admin_insert on public.audit_logs;
 create policy audit_logs_admin_insert on public.audit_logs for insert to authenticated
-with check (public.is_current_user_admin() and admin_id = (select auth.uid()));
+with check (public.is_current_user_volunteer_or_admin() and admin_id = (select auth.uid()));
 
 -- Required table privileges for the Supabase API roles; RLS remains authoritative.
 grant usage on schema public to anon, authenticated;
@@ -186,6 +265,11 @@ grant usage, select on sequence public.audit_logs_id_seq to authenticated;
 insert into storage.buckets (id, name, public)
 values ('event-flyers', 'event-flyers', true)
 on conflict (id) do update set public = excluded.public;
+-- Flyers: images only, up to 5 MB.
+update storage.buckets
+set file_size_limit = 5242880,
+    allowed_mime_types = array['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+where id = 'event-flyers';
 drop policy if exists event_flyers_public_read on storage.objects;
 create policy event_flyers_public_read on storage.objects for select to anon, authenticated
 using (bucket_id = 'event-flyers');

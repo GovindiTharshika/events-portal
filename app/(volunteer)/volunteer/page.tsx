@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireAdminOrVolunteer } from "@/lib/auth/require-role";
 import { placeOf, timeOf } from "@/lib/event-display";
 
 type VolunteerEventRow = {
@@ -26,7 +26,7 @@ function getTodayBounds() {
 }
 
 export default async function VolunteerDashboard() {
-  const supabase = await createClient();
+  const { supabase } = await requireAdminOrVolunteer();
   const { startIso, endIso } = getTodayBounds();
 
   // Fetch only Published, Onsite events (no point showing virtual events to scanners)

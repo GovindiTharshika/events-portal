@@ -1,7 +1,10 @@
+import { requireAdmin } from "@/lib/auth/require-role";
 import { EventForm } from "../shared/EventForm";
 import { BackLink } from "@/components/back-link";
 
-export default function NewEventPage() {
+export default async function NewEventPage() {
+  await requireAdmin();
+
   return (
     <>
       <div>
