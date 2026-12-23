@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { createClient } from "@/lib/supabase/server";
@@ -47,6 +48,13 @@ const securityDataSchema = z.object({
     .regex(/^\+?[0-9 ]{9,15}$/, "Invalid phone number"),
 });
 
+function revalidateEventPaths() {
+  revalidatePath("/");
+  revalidatePath("/events");
+  revalidatePath("/(public)/events/[slug]", "page");
+  revalidatePath("/my-events");
+}
+
 export async function updateSecurityData(nicNumber: string, phoneNumber: string) {
   const parsed = securityDataSchema.safeParse({ nicNumber, phoneNumber });
   if (!parsed.success) {
@@ -72,6 +80,10 @@ export async function updateSecurityData(nicNumber: string, phoneNumber: string)
     console.error("Error updating security data", error);
     return { ok: false, error: "UPDATE_FAILED" };
   }
+
+  revalidatePath("/");
+  revalidatePath("/events");
+  revalidatePath("/my-events");
 
   return { ok: true };
 }
@@ -167,6 +179,7 @@ export async function registerForEvent(slug: string): Promise<RegisterResult> {
         .maybeSingle();
 
       if (existingRegistration?.id && existingRegistration.status === "registered") {
+        revalidateEventPaths();
         return {
           ok: true,
           ticket: {
@@ -231,6 +244,13 @@ export async function registerForEvent(slug: string): Promise<RegisterResult> {
     console.error("Error sending registration email", error);
   }
 
+  revalidateEventPaths();
+
+  revalidatePath("/");
+  revalidatePath("/events");
+  revalidatePath(`/events/${slug}`);
+  revalidatePath("/my-events");
+
   return {
     ok: true,
     ticket: {
@@ -272,6 +292,12 @@ export async function cancelRegistration(
   if (!cancelled) {
     return { ok: false, error: "NOT_CANCELLABLE" };
   }
+
+  revalidateEventPaths();
+
+  revalidatePath("/");
+  revalidatePath("/events");
+  revalidatePath("/my-events");
 
   return { ok: true };
 }

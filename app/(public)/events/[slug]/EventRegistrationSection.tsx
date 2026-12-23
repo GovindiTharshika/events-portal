@@ -13,6 +13,7 @@ type Props = {
   isLoggedIn: boolean;
   initiallyRegistered: boolean;
   hasSecurityData: boolean;
+  isFull: boolean;
   studentName?: string | null;
   studentId?: string | null;
 };
@@ -23,6 +24,7 @@ export function EventRegistrationSection({
   isLoggedIn,
   initiallyRegistered,
   hasSecurityData: initiallyHasSecurityData,
+  isFull,
   studentName,
   studentId,
 }: Props) {
@@ -39,25 +41,7 @@ export function EventRegistrationSection({
   const [nicNumber, setNicNumber] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
 
-  // 1. Not signed in
-  if (!isLoggedIn) {
-    return (
-      <div className="flex flex-col">
-        <button
-          type="button"
-          className="btn-fill btn-block"
-          onClick={() =>
-            router.push(`/auth/login?redirect=/events/${encodeURIComponent(slug)}`)
-          }
-        >
-          Sign in to register
-        </button>
-        <p className="note">Sign in with your SLIIT account to get a ticket.</p>
-      </div>
-    );
-  }
-
-  // 2. Already registered
+  // 1. Already registered
   if (registered) {
     return (
       <div className="flex animate-fade-in flex-col">
@@ -75,6 +59,36 @@ export function EventRegistrationSection({
               ? "The joining link is on your ticket in My Events."
               : "Your ticket and QR code are in My Events."}
         </p>
+      </div>
+    );
+  }
+
+  // 2. Event is full
+  if (isFull) {
+    return (
+      <div className="flex flex-col">
+        <button type="button" className="btn-fill btn-block" disabled>
+          Full
+        </button>
+        <p className="note">This event has reached its seat capacity.</p>
+      </div>
+    );
+  }
+
+  // 3. Not signed in
+  if (!isLoggedIn) {
+    return (
+      <div className="flex flex-col">
+        <button
+          type="button"
+          className="btn-fill btn-block"
+          onClick={() =>
+            router.push(`/auth/login?redirect=/events/${encodeURIComponent(slug)}`)
+          }
+        >
+          Sign in to register
+        </button>
+        <p className="note">Sign in with your SLIIT account to get a ticket.</p>
       </div>
     );
   }
@@ -115,12 +129,14 @@ export function EventRegistrationSection({
 
       if (result.ok) {
         setRegistered(true);
+        router.refresh();
         return;
       }
 
       switch (result.error) {
         case "EVENT_FULL":
           setError("This event is already full.");
+          router.refresh();
           break;
         case "REGISTRATION_CLOSED":
           setError("Registration for this event has closed.");
