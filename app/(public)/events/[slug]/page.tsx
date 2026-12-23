@@ -184,15 +184,16 @@ export default async function EventDetailPage(props: PageProps) {
     studentId = profile?.student_id ?? null;
   }
 
-  // The meeting link is only for registered students: it is loaded and shown
-  // only once this visitor's registration is confirmed above.
+  // The meeting link is only for registered students. It lives in
+  // event_meeting_links, which the database only lets admins and students with
+  // a registered or confirmed registration read.
   let meetingUrl: string | null = null;
   if (initiallyRegistered && event.type === "virtual") {
     const { data: link } = await supabase
-      .from("events")
+      .from("event_meeting_links")
       .select("meeting_url")
-      .eq("id", event.id)
-      .single();
+      .eq("event_id", event.id)
+      .maybeSingle();
     meetingUrl = link?.meeting_url?.trim() || null;
   }
 

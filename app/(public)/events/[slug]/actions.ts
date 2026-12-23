@@ -111,7 +111,7 @@ export async function registerForEvent(slug: string): Promise<RegisterResult> {
   const { data: event, error: eventError } = await supabase
     .from("events")
     .select(
-      "id, slug, title, type, start_at, end_at, location, meeting_url, status",
+      "id, slug, title, type, start_at, end_at, location, status",
     )
     .eq("slug", slug)
     .single();
@@ -201,9 +201,21 @@ export async function registerForEvent(slug: string): Promise<RegisterResult> {
           : "https://events.sliitsesc.org");
 
       const eventUrl = `${baseUrl}/events/${event.slug}`;
+
+      // Readable now that this student is registered (event_meeting_links RLS).
+      let meetingUrl: string | null = null;
+      if (event.type === "virtual") {
+        const { data: link } = await supabase
+          .from("event_meeting_links")
+          .select("meeting_url")
+          .eq("event_id", event.id)
+          .maybeSingle();
+        meetingUrl = link?.meeting_url ?? null;
+      }
+
       const locationLabel =
-        event.meeting_url != null
-          ? `Online – ${event.meeting_url}`
+        meetingUrl != null
+          ? `Online – ${meetingUrl}`
           : event.location ?? "Onsite";
 
       await sendRegistrationEmail({

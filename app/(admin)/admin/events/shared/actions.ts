@@ -66,6 +66,30 @@ const upsertEventSchema = z
     { message: "End time must be after the start time", path: ["end_at"] },
   );
 
+// Meeting links live in public.event_meeting_links, which only admins and
+// registered students can read. Only virtual events keep a link.
+async function saveMeetingLink(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  eventId: string,
+  meetingUrl: string | null,
+) {
+  const { error } = meetingUrl
+    ? await supabase
+        .from("event_meeting_links")
+        .upsert(
+          { event_id: eventId, meeting_url: meetingUrl },
+          { onConflict: "event_id" },
+        )
+    : await supabase
+        .from("event_meeting_links")
+        .delete()
+        .eq("event_id", eventId);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
 type UpsertEventInput = z.input<typeof upsertEventSchema>;
 
 export async function upsertEventOnServer(input: UpsertEventInput) {
@@ -99,6 +123,8 @@ export async function upsertEventOnServer(input: UpsertEventInput) {
   }
 
   const payload = parsed.data;
+  const meetingUrl =
+    payload.type === "virtual" ? payload.meeting_url || null : null;
 
   if (payload.id) {
     const { data: existingEvent } = await supabase
@@ -115,7 +141,6 @@ export async function upsertEventOnServer(input: UpsertEventInput) {
         description: payload.description,
         type: payload.type,
         location: payload.type === "onsite" ? payload.location : null,
-        meeting_url: payload.type === "virtual" ? payload.meeting_url : null,
         start_at: payload.start_at,
         end_at: payload.end_at,
         capacity: payload.capacity,
@@ -128,6 +153,8 @@ export async function upsertEventOnServer(input: UpsertEventInput) {
     if (error) {
       throw new Error(error.message);
     }
+
+    await saveMeetingLink(supabase, payload.id, meetingUrl);
 
     await writeAdminAuditLog({
       action: "EVENT_UPDATED",
@@ -160,7 +187,6 @@ export async function upsertEventOnServer(input: UpsertEventInput) {
       description: payload.description,
       type: payload.type,
       location: payload.type === "onsite" ? payload.location : null,
-      meeting_url: payload.type === "virtual" ? payload.meeting_url : null,
       start_at: payload.start_at,
       end_at: payload.end_at,
       capacity: payload.capacity,
@@ -175,6 +201,8 @@ export async function upsertEventOnServer(input: UpsertEventInput) {
   if (error || !created) {
     throw new Error(error?.message ?? "Failed to create event");
   }
+
+  await saveMeetingLink(supabase, created.id, meetingUrl);
 
   await writeAdminAuditLog({
     action: "EVENT_CREATED",
