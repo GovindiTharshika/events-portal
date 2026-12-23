@@ -14,17 +14,26 @@ export default async function EditEventPage(props: PageProps) {
   const params = await props.params;
   const { supabase } = await requireAdmin();
 
-  const { data, error } = await supabase
-    .from("events")
-    .select(
-      "id, slug, title, description, type, location, meeting_url, start_at, end_at, capacity, status, flyer_image_url, color_code",
-    )
-    .eq("id", params.id)
-    .single();
+  const [{ data: event, error }, { data: link }] = await Promise.all([
+    supabase
+      .from("events")
+      .select(
+        "id, slug, title, description, type, location, start_at, end_at, capacity, status, flyer_image_url, color_code",
+      )
+      .eq("id", params.id)
+      .single(),
+    supabase
+      .from("event_meeting_links")
+      .select("meeting_url")
+      .eq("event_id", params.id)
+      .maybeSingle(),
+  ]);
 
-  if (error || !data) {
+  if (error || !event) {
     notFound();
   }
+
+  const data = { ...event, meeting_url: link?.meeting_url ?? null };
 
   return (
     <>

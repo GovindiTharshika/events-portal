@@ -44,7 +44,7 @@ type Row = {
   user_id: string;
   status: string;
   attended: boolean;
-  events: (EventSummary & { meeting_url: string | null; status: string }) | null;
+  events: (EventSummary & { status: string }) | null;
 };
 
 function calendarUrl(event: EventSummary) {
@@ -91,7 +91,7 @@ export default async function MyEventsPage() {
   const { data, error } = (await supabase
     .from("event_registrations")
     .select(
-      "id, created_at, event_id, user_id, status, attended, events ( id, slug, title, type, start_at, end_at, location, color_code, flyer_image_url, meeting_url, status )",
+      "id, created_at, event_id, user_id, status, attended, events ( id, slug, title, type, start_at, end_at, location, color_code, flyer_image_url, status )",
     )
     .eq("user_id", user.id)
     .in("status", ["registered", "confirmed"])
@@ -126,9 +126,32 @@ export default async function MyEventsPage() {
   const now = new Date();
   const rows = data?.filter((row) => row.events !== null) ?? [];
 
+  // Meeting links are stored separately; the database only returns links for
+  // events this student is registered for.
+  const virtualEventIds = rows
+    .filter((row) => row.events!.type === "virtual")
+    .map((row) => row.events!.id);
+  const meetingUrlByEventId = new Map<string, string>();
+  if (virtualEventIds.length > 0) {
+    const { data: links, error: linksError } = await supabase
+      .from("event_meeting_links")
+      .select("event_id, meeting_url")
+      .in("event_id", virtualEventIds);
+
+    if (linksError) {
+      console.error("Error loading meeting links", linksError);
+    }
+    for (const link of links ?? []) {
+      meetingUrlByEventId.set(link.event_id, link.meeting_url);
+    }
+  }
+
   const tickets: Ticket[] = await Promise.all(
     rows.map(async (row) => {
-      const event = row.events!;
+      const event = {
+        ...row.events!,
+        meeting_url: meetingUrlByEventId.get(row.events!.id) ?? null,
+      };
       const submittedRating = feedbackRatingByEventId.get(event.id) ?? null;
       const hasSubmittedFeedback = submittedRating !== null;
       const eligibleForFeedback = isEligibleForFeedback({
