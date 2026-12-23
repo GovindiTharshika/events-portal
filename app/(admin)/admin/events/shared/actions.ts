@@ -6,21 +6,65 @@ import { z } from "zod";
 import { writeAdminAuditLog } from "@/app/utils/audit";
 import { createClient } from "@/lib/supabase/server";
 
-const upsertEventSchema = z.object({
-  id: z.string().uuid().optional(),
-  slug: z.string().min(1),
-  title: z.string().min(1),
-  description: z.string().min(1),
-  type: z.enum(["onsite", "virtual", "industry_visit"]),
-  location: z.string().nullable(),
-  meeting_url: z.string().nullable(),
-  start_at: z.string().datetime(),
-  end_at: z.string().datetime().nullable(),
-  capacity: z.number().int().nullable(),
-  status: z.enum(["draft", "published", "archived"]),
-  flyer_image_url: z.string().nullable(),
-  color_code: z.string().nullable(),
-});
+const httpsUrl = (message: string) =>
+  z
+    .string()
+    .trim()
+    .max(2048)
+    .refine((value) => {
+      try {
+        return new URL(value).protocol === "https:";
+      } catch {
+        return false;
+      }
+    }, message);
+
+// Flyers must come from this project's own Supabase storage bucket.
+function isOwnFlyerUrl(value: string) {
+  try {
+    const url = new URL(value);
+    const project = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    return (
+      url.protocol === "https:" &&
+      url.host === project.host &&
+      url.pathname.startsWith("/storage/v1/object/public/event-flyers/")
+    );
+  } catch {
+    return false;
+  }
+}
+
+const upsertEventSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    slug: z
+      .string()
+      .min(1)
+      .max(120)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug may only use a-z, 0-9 and hyphens"),
+    title: z.string().trim().min(1).max(200),
+    description: z.string().min(1).max(20000),
+    type: z.enum(["onsite", "virtual", "industry_visit"]),
+    location: z.string().trim().max(300).nullable(),
+    meeting_url: httpsUrl("Meeting link must be an https:// URL").nullable(),
+    start_at: z.string().datetime(),
+    end_at: z.string().datetime().nullable(),
+    capacity: z.number().int().min(0).max(100000).nullable(),
+    status: z.enum(["draft", "published", "archived"]),
+    flyer_image_url: z
+      .string()
+      .refine(isOwnFlyerUrl, "Flyer must be uploaded through the event form")
+      .nullable(),
+    color_code: z
+      .string()
+      .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Colour must look like #4F46E5")
+      .nullable(),
+  })
+  .refine(
+    (event) =>
+      !event.end_at || new Date(event.end_at) >= new Date(event.start_at),
+    { message: "End time must be after the start time", path: ["end_at"] },
+  );
 
 type UpsertEventInput = z.input<typeof upsertEventSchema>;
 
@@ -28,7 +72,10 @@ export async function upsertEventOnServer(input: UpsertEventInput) {
   const parsed = upsertEventSchema.safeParse(input);
 
   if (!parsed.success) {
-    throw new Error(parsed.error.issues[0]?.message ?? "Invalid event payload");
+    return {
+      ok: false as const,
+      error: parsed.error.issues[0]?.message ?? "Invalid event details.",
+    };
   }
 
   const supabase = await createClient();

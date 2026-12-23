@@ -15,7 +15,18 @@ type RegisterResult =
         walletPath: string;
       };
     }
-  | { ok: false; error: "NOT_AUTHENTICATED" | "EVENT_NOT_AVAILABLE" | "EVENT_FULL" | "ALREADY_REGISTERED" | "PREVIOUSLY_CANCELLED" | "UNKNOWN_ERROR" };
+  | {
+      ok: false;
+      error:
+        | "NOT_AUTHENTICATED"
+        | "SECURITY_DATA_REQUIRED"
+        | "EVENT_NOT_AVAILABLE"
+        | "REGISTRATION_CLOSED"
+        | "EVENT_FULL"
+        | "ALREADY_REGISTERED"
+        | "PREVIOUSLY_CANCELLED"
+        | "UNKNOWN_ERROR";
+    };
 
 type CancelRegistrationResult =
   | { ok: true }
@@ -83,13 +94,14 @@ export async function registerForEvent(slug: string): Promise<RegisterResult> {
       ? user.user_metadata.full_name.trim()
       : null;
 
+  // Only creates a missing profile; never overwrites a name saved in Settings.
   const { error: profileEnsureError } = await supabase.from("profiles").upsert(
     {
       id: user.id,
       email: ensuredEmail,
       full_name: ensuredFullName,
     },
-    { onConflict: "id" },
+    { onConflict: "id", ignoreDuplicates: true },
   );
 
   if (profileEnsureError) {
@@ -99,13 +111,36 @@ export async function registerForEvent(slug: string): Promise<RegisterResult> {
   const { data: event, error: eventError } = await supabase
     .from("events")
     .select(
-      "id, slug, title, start_at, end_at, location, meeting_url, status",
+      "id, slug, title, type, start_at, end_at, location, meeting_url, status",
     )
     .eq("slug", slug)
     .single();
 
   if (eventError || !event || event.status !== "published") {
     return { ok: false, error: "EVENT_NOT_AVAILABLE" };
+  }
+
+  // Registration closes when the event ends (or starts, if it has no end time).
+  const closesAt = new Date(event.end_at ?? event.start_at).getTime();
+  if (Number.isNaN(closesAt) || closesAt <= Date.now()) {
+    return { ok: false, error: "REGISTRATION_CLOSED" };
+  }
+
+  // Industry visits need a NIC and phone on the profile. The insert policy
+  // (public.can_self_register) enforces the same rule in the database.
+  if (event.type === "industry_visit") {
+    const { data: securityProfile } = await supabase
+      .from("profiles")
+      .select("nic_number, phone_number")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (
+      !securityProfile?.nic_number?.trim() ||
+      !securityProfile?.phone_number?.trim()
+    ) {
+      return { ok: false, error: "SECURITY_DATA_REQUIRED" };
+    }
   }
 
   const { data: insertedRegistration, error: insertError } = await supabase

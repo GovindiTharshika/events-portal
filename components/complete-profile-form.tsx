@@ -181,6 +181,10 @@ export function CompleteProfileForm({
             code?: string;
           };
 
+          if (maybeError.code === "23505") {
+            return "This Student ID is already linked to another account. Contact the SESC team if it's yours.";
+          }
+
           if (maybeError.message) {
             const context = [
               maybeError.details,

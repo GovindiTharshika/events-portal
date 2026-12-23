@@ -124,6 +124,9 @@ export function EventRegistrationSection({
           setError("This event is already full.");
           router.refresh();
           break;
+        case "REGISTRATION_CLOSED":
+          setError("Registration for this event has closed.");
+          break;
         case "ALREADY_REGISTERED":
           setRegistered(true);
           break;
@@ -134,6 +137,11 @@ export function EventRegistrationSection({
           break;
         case "NOT_AUTHENTICATED":
           setError("Please sign in to register.");
+          break;
+        case "SECURITY_DATA_REQUIRED":
+          setHasSecurityData(false);
+          setShowModal(true);
+          setError("NIC and Phone Number are required for this event.");
           break;
         default:
           setError("Something went wrong. Please try again.");
