@@ -1,4 +1,4 @@
--- Event categories (Issue #18): optional workshop, hackathon, career, industry visit or online tag.
+-- Event categories (Issue #92): optional workshop, hackathon, career, industry visit or online tag.
 -- Apply in the Supabase SQL editor (as the postgres role) after schema.sql.
 -- Safe to re-run.
 
