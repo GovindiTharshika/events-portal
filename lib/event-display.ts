@@ -3,13 +3,7 @@
 
 export type EventType = "onsite" | "virtual" | "industry_visit";
 
-export const EVENT_CATEGORIES = [
-  "workshop",
-  "hackathon",
-  "career",
-  "industry_visit",
-  "online",
-] as const;
+export const EVENT_CATEGORIES = ["workshop", "hackathon", "career"] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 
 export type EventSummary = {
@@ -79,39 +73,15 @@ export function typeLabel(type: EventType) {
   return "Campus event";
 }
 
-export const CATEGORY_META: Record<
-  EventCategory,
-  { label: string; ink: string; tint: string; icon: string }
-> = {
+export const CATEGORY_META: Record<EventCategory, { label: string }> = {
   workshop: {
     label: "Workshop",
-    ink: "#253171",
-    tint: "#EEF0F8",
-    icon: "M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14",
   },
   hackathon: {
     label: "Hackathon",
-    ink: "#BE185D",
-    tint: "#FCEAF1",
-    icon: "M13 3L5 14h6l-1 7 8-11h-6z",
   },
   career: {
     label: "Career",
-    ink: "#15803D",
-    tint: "#E9F5EC",
-    icon: "M4 8h16v11H4zM9 8V5h6v3M4 13h16",
-  },
-  industry_visit: {
-    label: "Industry visit",
-    ink: "#B45309",
-    tint: "#FDF3E2",
-    icon: "M4 21V8l8-5 8 5v13M9 21v-5h6v5M8 11h2M14 11h2",
-  },
-  online: {
-    label: "Online session",
-    ink: "#0F766E",
-    tint: "#E7F4F2",
-    icon: "M3 5h18v11H3zM8 20h8M12 16v4",
   },
 };
 
