@@ -38,12 +38,8 @@ function readCategory(value: string | null): Category {
 
 function matchesCategory(event: Event, category: Category) {
   if (category === "all") return true;
-  if (category === "online") {
-    return event.type === "virtual" || event.category === "online";
-  }
-  if (category === "industry") {
-    return event.type === "industry_visit" || event.category === "industry_visit";
-  }
+  if (category === "online") return event.type === "virtual";
+  if (category === "industry") return event.type === "industry_visit";
   return event.category === category;
 }
 
