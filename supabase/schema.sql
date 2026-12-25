@@ -43,7 +43,7 @@ create table if not exists public.events (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint events_end_after_start check (end_at is null or end_at >= start_at),
-  constraint events_category_check check (category is null or category in ('workshop', 'hackathon', 'career', 'industry_visit', 'online'))
+ constraint events_category_check check (category is null or category in ('workshop', 'hackathon', 'career'))
 );
 
 create table if not exists public.event_registrations (
