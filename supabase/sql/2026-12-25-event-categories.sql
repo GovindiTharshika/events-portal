@@ -10,6 +10,6 @@ alter table public.events
 
 alter table public.events
   add constraint events_category_check
-  check (category is null or category in ('workshop', 'hackathon', 'career', 'industry_visit', 'online'));
+  check (category is null or category in ('workshop', 'hackathon', 'career'));
 
 notify pgrst, 'reload schema';
