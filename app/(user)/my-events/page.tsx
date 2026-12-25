@@ -91,7 +91,7 @@ export default async function MyEventsPage() {
   const { data, error } = (await supabase
     .from("event_registrations")
     .select(
-      "id, created_at, event_id, user_id, status, attended, events ( id, slug, title, type, start_at, end_at, location, color_code, flyer_image_url, status )",
+      "id, created_at, event_id, user_id, status, attended, events ( id, slug, title, type, category, start_at, end_at, location, color_code, flyer_image_url, status )",
     )
     .eq("user_id", user.id)
     .in("status", ["registered", "confirmed"])

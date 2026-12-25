@@ -3,10 +3,10 @@ import Link from "next/link";
 import { Flyer, Stamp } from "@/components/event-card";
 import {
   type EventSummary,
+  eventLabel,
   placeOf,
   shortDate,
   timeOf,
-  typeLabel,
 } from "@/lib/event-display";
 import { cn } from "@/lib/utils";
 import { DeleteEventButton } from "./shared/DeleteEventButton";
@@ -164,7 +164,7 @@ function AdminEventRow({ event }: { event: AdminEvent }) {
           {event.title}
         </Link>
         <span className="truncate text-sm text-mut">
-          {typeLabel(event.type)} · {timeOf(event.start_at)} · {placeOf(event)}
+          {eventLabel(event)} · {timeOf(event.start_at)} · {placeOf(event)}
         </span>
       </div>
       <span className="a-ss">

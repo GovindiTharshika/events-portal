@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   type EventSummary,
   dayOf,
+  eventLabel,
   isLive,
   isPast,
   longDate,
@@ -18,7 +19,6 @@ import {
   placeOf,
   timeOf,
   timeRange,
-  typeLabel,
   weekdayOf,
 } from "@/lib/event-display";
 import { EventRegistrationSection } from "./EventRegistrationSection";
@@ -93,7 +93,7 @@ const getEvent = cache(async (slug: string) => {
   return supabase
     .from("events")
     .select(
-      "id, slug, title, description, type, start_at, end_at, location, flyer_image_url, color_code, capacity, status",
+      "id, slug, title, description, type, category, start_at, end_at, location, flyer_image_url, color_code, capacity, status",
     )
     .eq("slug", slug)
     .single();
@@ -305,7 +305,7 @@ export default async function EventDetailPage(props: PageProps) {
         <div className="grid grid-cols-12 items-end gap-x-5 gap-y-9">
           <div className="col-span-12 lg:col-span-8">
             <p className="eyebrow enter">
-              {typeLabel(event.type)} · organised by SESC
+              {eventLabel(event)} · organised by SESC
               {live && (
                 <span className="inline-flex items-center gap-2 text-ink">
                   · <span className="live-dot" aria-hidden="true" /> Live now

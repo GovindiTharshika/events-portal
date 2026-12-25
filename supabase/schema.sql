@@ -1,4 +1,4 @@
-﻿-- SESC Events Portal: baseline schema for a new Supabase project.
+-- SESC Events Portal: baseline schema for a new Supabase project.
 -- Run in the Supabase SQL Editor as a database owner...
 
 create extension if not exists pgcrypto;
@@ -30,6 +30,7 @@ create table if not exists public.events (
   title text not null,
   description text not null,
   type public.event_type not null default 'onsite',
+  category text,
   location text,
   meeting_url text,
   start_at timestamptz not null,
@@ -41,7 +42,8 @@ create table if not exists public.events (
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint events_end_after_start check (end_at is null or end_at >= start_at)
+  constraint events_end_after_start check (end_at is null or end_at >= start_at),
+  constraint events_category_check check (category is null or category in ('workshop', 'hackathon', 'career', 'industry_visit', 'online'))
 );
 
 create table if not exists public.event_registrations (

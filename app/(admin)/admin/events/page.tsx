@@ -41,7 +41,7 @@ async function AdminEventsContent() {
       supabase
         .from("events")
         .select(
-          "id, slug, title, type, start_at, end_at, location, status, capacity, color_code, flyer_image_url, event_registrations ( id, status )",
+          "id, slug, title, type, category, start_at, end_at, location, status, capacity, color_code, flyer_image_url, event_registrations ( id, status )",
         )
         .order("start_at", { ascending: false }),
       supabase.from("profiles").select("*", { count: "exact", head: true }),

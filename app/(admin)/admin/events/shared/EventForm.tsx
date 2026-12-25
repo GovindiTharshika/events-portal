@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 
 import { Flyer } from "@/components/event-card";
 import { createClient } from "@/lib/supabase/client";
-import { type EventSummary, shortDate, timeOf } from "@/lib/event-display";
+import {
+  type EventCategory,
+  type EventSummary,
+  shortDate,
+  timeOf,
+} from "@/lib/event-display";
 import { cn } from "@/lib/utils";
 import { upsertEventOnServer } from "./actions";
 
@@ -18,6 +23,7 @@ type EditableEvent = {
   title: string;
   description: string;
   type: EventType;
+  category: EventCategory | null;
   location: string | null;
   meeting_url: string | null;
   start_at: string;
@@ -70,6 +76,19 @@ const typeOptions: { value: EventType; label: string; hint: string }[] = [
   { value: "industry_visit", label: "Industry visit", hint: "Collects NIC and phone" },
 ];
 
+const categoryOptions: {
+  value: EventCategory | "";
+  label: string;
+  hint: string;
+}[] = [
+  { value: "", label: "None", hint: "Use the type label" },
+  { value: "workshop", label: "Workshop", hint: "Hands-on session" },
+  { value: "hackathon", label: "Hackathon", hint: "Build & compete" },
+  { value: "career", label: "Career", hint: "Talks & prep" },
+  { value: "industry_visit", label: "Industry visit", hint: "Company site visit" },
+  { value: "online", label: "Online session", hint: "Virtual session" },
+];
+
 const statusOptions: { value: EventStatus; label: string; hint: string }[] = [
   { value: "draft", label: "Draft", hint: "Only admins can see it." },
   { value: "published", label: "Published", hint: "Students can see it and register." },
@@ -87,6 +106,9 @@ export function EventForm({ initialEvent }: EventFormProps) {
     initialEvent?.description ?? "",
   );
   const [type, setType] = useState<EventType>(initialEvent?.type ?? "onsite");
+  const [category, setCategory] = useState<EventCategory | null>(
+    initialEvent?.category ?? null,
+  );
   const [location, setLocation] = useState(initialEvent?.location ?? "");
   const [meetingUrl, setMeetingUrl] = useState(initialEvent?.meeting_url ?? "");
   const [startAt, setStartAt] = useState(toFieldValue(initialEvent?.start_at));
@@ -121,6 +143,7 @@ export function EventForm({ initialEvent }: EventFormProps) {
           title,
           description,
           type,
+          category,
           location: type === "onsite" ? location || null : null,
           meeting_url: type === "virtual" ? meetingUrl || null : null,
           start_at: fromFieldValue(startAt),
@@ -238,6 +261,7 @@ export function EventForm({ initialEvent }: EventFormProps) {
         slug: initialEvent?.slug ?? "new-event",
         title: title.trim() || "Event title",
         type,
+        category,
         start_at: startIso,
         end_at: fromFieldValue(endAt),
         location: type === "onsite" ? location || null : null,
@@ -291,6 +315,29 @@ export function EventForm({ initialEvent }: EventFormProps) {
                     value={opt.value}
                     checked={type === opt.value}
                     onChange={() => setType(opt.value)}
+                    className="sr-only"
+                  />
+                  <span className="text-sm text-ink">{opt.label}</span>
+                  <span className="text-xs text-mut">{opt.hint}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="flex flex-col gap-2 py-3.5">
+            <legend className="mb-2 text-xs text-mut">
+              Category <span className="text-faint">optional</span>
+            </legend>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {categoryOptions.map((opt) => (
+                <label key={opt.value || "none"} className="opt">
+                  <input
+                    type="radio"
+                    name="event-category"
+                    value={opt.value}
+                    checked={(category ?? "") === opt.value}
+                    onChange={() =>
+                      setCategory(opt.value === "" ? null : opt.value)
+                    }
                     className="sr-only"
                   />
                   <span className="text-sm text-ink">{opt.label}</span>

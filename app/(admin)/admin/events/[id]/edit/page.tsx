@@ -18,7 +18,7 @@ export default async function EditEventPage(props: PageProps) {
     supabase
       .from("events")
       .select(
-        "id, slug, title, description, type, location, start_at, end_at, capacity, status, flyer_image_url, color_code",
+        "id, slug, title, description, type, category, location, start_at, end_at, capacity, status, flyer_image_url, color_code",
       )
       .eq("id", params.id)
       .single(),

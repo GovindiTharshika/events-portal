@@ -5,14 +5,15 @@ import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   type EventSummary,
+  categoryLabel,
   dayOf,
+  eventLabel,
   flyerPalette,
   monthOf,
   placeOf,
   seatsLeft,
   shortDate,
   timeOf,
-  typeLabel,
   weekdayOf,
 } from "@/lib/event-display";
 
@@ -120,7 +121,7 @@ export function FlyerArt({ event }: { event: EventSummary }) {
         </>
       )}
       <text x="32" y="58" fontSize="15" fontWeight="400" fill={ink}>
-        SESC · {typeLabel(event.type)}
+        SESC · {eventLabel(event)}
       </text>
       <line x1="32" x2="368" y1="432" y2="432" stroke={ink} strokeOpacity="0.35" />
       <text x="32" y="464" fontSize="16" fontWeight="500" fill={ink}>
@@ -207,6 +208,8 @@ export function EventTag({
   registered?: boolean;
 }) {
   if (registered) return <span className="tag text-ink">Registered</span>;
+  const cat = categoryLabel(event.category);
+  if (cat) return <span className="tag">{cat}</span>;
   if (event.type === "virtual") return <span className="tag">Online</span>;
   if (event.type === "industry_visit") return <span className="tag">Visit</span>;
   return null;
@@ -253,7 +256,7 @@ export function EventRow({
           {event.title}
         </span>
         <span className="truncate text-sm text-mut">
-          {typeLabel(event.type)} · {placeOf(event)}
+          {eventLabel(event)} · {placeOf(event)}
           <span className="r-meta hidden"> · {timeOf(event.start_at)}</span>
         </span>
       </span>

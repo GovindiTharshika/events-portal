@@ -14,13 +14,13 @@ import { createClient } from "@/lib/supabase/server";
 import {
   type EventSummary,
   dayKey,
+  eventLabel,
   isLive,
   longDate,
   placeOf,
   shortDate,
   timeOf,
   timeRange,
-  typeLabel,
   weekdayOf,
 } from "@/lib/event-display";
 
@@ -43,7 +43,7 @@ export default async function Home() {
   const { data } = await supabase
     .from("events")
     .select(
-      "id, slug, title, description, type, start_at, end_at, location, color_code, flyer_image_url, capacity",
+      "id, slug, title, description, type, category, start_at, end_at, location, color_code, flyer_image_url, capacity",
     )
     .eq("status", "published")
     .or(`end_at.gte.${nowIso},start_at.gte.${nowIso}`)
@@ -140,7 +140,7 @@ export default async function Home() {
             <div className="col-span-12 lg:col-span-7">
               <p className="eyebrow enter">
                 {isLive(featured, now) ? "Happening now" : "Next up"} ·{" "}
-                {typeLabel(featured.type)}
+                {eventLabel(featured)}
               </p>
               <SplitTitle
                 as="h1"

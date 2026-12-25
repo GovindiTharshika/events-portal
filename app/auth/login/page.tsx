@@ -16,7 +16,7 @@ async function ComingUp() {
   const nowIso = new Date().toISOString();
   const { data } = await supabase
     .from("events")
-    .select("id, slug, title, type, start_at, end_at, location, color_code, flyer_image_url")
+    .select("id, slug, title, type, category, start_at, end_at, location, color_code, flyer_image_url")
     .eq("status", "published")
     .gte("start_at", nowIso)
     .order("start_at", { ascending: true })

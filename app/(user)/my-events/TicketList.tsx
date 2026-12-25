@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 
 import { Flyer } from "@/components/event-card";
 import { gsap, motionOK } from "@/lib/gsap";
-import { type EventSummary, typeLabel } from "@/lib/event-display";
+import { type EventSummary, eventLabel } from "@/lib/event-display";
 import { CancelRegistrationButton } from "./CancelRegistrationButton";
 import { EventFeedbackButton } from "./EventFeedbackButton";
 import { QrTicketPreview } from "./QrTicketPreview";
@@ -172,7 +172,7 @@ function FlipTicket({ ticket }: { ticket: Ticket }) {
         <section className="tk-f front" aria-label={`Ticket for ${event.title}`} inert={flipped}>
           <Flyer event={event} className="tk-fl" sizes="118px" />
           <div className="tk-main">
-            <p className="text-xs text-mut">SESC Events · {typeLabel(event.type)}</p>
+            <p className="text-xs text-mut">SESC Events · {eventLabel(event)}</p>
             <h2 className="tk-t">{event.title}</h2>
             <dl className="tk-dl">
               <div>

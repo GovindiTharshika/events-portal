@@ -14,7 +14,7 @@ async function getData() {
     supabase
       .from("events")
       .select(
-        "id, slug, title, type, start_at, end_at, color_code, flyer_image_url, location, capacity",
+        "id, slug, title, type, category, start_at, end_at, color_code, flyer_image_url, location, capacity",
       )
       .eq("status", "published")
       .order("start_at", { ascending: true }),

@@ -8,27 +8,43 @@ import { type EventSummary, isPast, monthKey } from "@/lib/event-display";
 
 export type Event = EventSummary & { end_at: string };
 
-type Category = "all" | "campus" | "online" | "industry";
+type Category =
+  | "all"
+  | "workshop"
+  | "online"
+  | "industry"
+  | "hackathon"
+  | "career";
 type When = "upcoming" | "past";
 
 const categoryOptions: { value: Category; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "campus", label: "Campus events" },
+  { value: "workshop", label: "Workshops" },
   { value: "online", label: "Online" },
   { value: "industry", label: "Industry visits" },
+  { value: "hackathon", label: "Hackathons" },
+  { value: "career", label: "Career" },
 ];
 
 function readCategory(value: string | null): Category {
-  return value === "industry" || value === "campus" || value === "online"
+  return value === "workshop" ||
+    value === "online" ||
+    value === "industry" ||
+    value === "hackathon" ||
+    value === "career"
     ? value
     : "all";
 }
 
 function matchesCategory(event: Event, category: Category) {
   if (category === "all") return true;
-  if (category === "industry") return event.type === "industry_visit";
-  if (category === "online") return event.type === "virtual";
-  return event.type === "onsite";
+  if (category === "online") {
+    return event.type === "virtual" || event.category === "online";
+  }
+  if (category === "industry") {
+    return event.type === "industry_visit" || event.category === "industry_visit";
+  }
+  return event.category === category;
 }
 
 function writeFiltersToUrl(
