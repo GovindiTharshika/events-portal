@@ -85,8 +85,6 @@ const categoryOptions: {
   { value: "workshop", label: "Workshop", hint: "Hands-on session" },
   { value: "hackathon", label: "Hackathon", hint: "Build & compete" },
   { value: "career", label: "Career", hint: "Talks & prep" },
-  { value: "industry_visit", label: "Industry visit", hint: "Company site visit" },
-  { value: "online", label: "Online session", hint: "Virtual session" },
 ];
 
 const statusOptions: { value: EventStatus; label: string; hint: string }[] = [
